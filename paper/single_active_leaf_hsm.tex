@@ -289,33 +289,42 @@ Figure~\ref{fig:intro-refinement} shows how the On mode is refined.
 \end{figure}
 
 The same pattern applies to a network client. A \texttt{Connected}
-state can contain \texttt{Idle} and \texttt{Receiving}. The
-\texttt{Receiving} state handles incoming data, while \texttt{Connected}
-handles \texttt{LinkLost} from either child by moving the client to
-\texttt{Disconnected}. Additional substates of \texttt{Connected} can inherit the same
-link-loss rule.
-Figure~\ref{fig:intro-event-dispatch} traces a LinkLost event from the active leaf.
+state starts in \texttt{Idle}. \texttt{DataAvailable} switches it to
+\texttt{Receiving}, and \texttt{ReceiveComplete} returns it to
+\texttt{Idle}. As Figure~\ref{fig:intro-event-dispatch} shows,
+\texttt{Connected} declares a single \texttt{LinkLost} transition to
+\texttt{Disconnected} that applies from either child.
 
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[x=0.235mm,y=-0.235mm,>=stealth,every node/.style={inner sep=0pt}]
 \path[use as bounding box] (0,0) rectangle (600,195);
 \draw[fill=white,rounded corners=1pt,dashed,line width=.42pt] (10,10) rectangle (590,184);
-\draw[fill=white,rounded corners=2pt,line width=.8pt] (31,36) rectangle (351,169);
-\draw[fill=white,rounded corners=2pt,line width=.45pt] (58,112) rectangle (141,146);
-\draw[fill=white,rounded corners=2pt,line width=.8pt] (178,112) rectangle (312,146);
-\draw[fill=white,rounded corners=2pt,line width=.45pt] (442,78) rectangle (575,114);
-\draw[->,line width=.55pt,dashed] (245,112) -- (245,40);
-\draw[->,line width=.55pt] (351,96) -- (442,96);
+\draw[fill=white,rounded corners=2pt,line width=.8pt] (31,36) rectangle (382,169);
+\draw[fill=white,rounded corners=2pt,line width=.45pt] (56,105) rectangle (124,145);
+\draw[fill=white,rounded corners=2pt,line width=.8pt] (269,105) rectangle (364,145);
+\draw[fill=white,rounded corners=2pt,line width=.45pt] (466,107) rectangle (578,143);
+\draw[->,line width=.55pt] (90,77) -- (90,105);
+\draw[->,line width=.55pt] (124,115) -- (269,115);
+\draw[->,line width=.55pt] (269,135) -- (124,135);
+\draw[->,line width=.55pt] (382,125) -- (466,125);
+\fill[black] (90,77) circle[radius=.92mm];
 \node[anchor=west,font=\bfseries\small] at (23,25) {Network client};
-\node[anchor=west,font=\bfseries\small] at (47,53) {Connected};
-\node[font=\ttfamily\small] at (99.5,129) {Idle};
-\node[font=\ttfamily\small] at (245,129) {Receiving};
-\node[font=\ttfamily\small] at (508.5,96) {Disconnected};
-\node[font=\small] at (171,83) {Unhandled at leaf};
-\node[font=\ttfamily\small] at (396.5,82) {LinkLost};
+\node[anchor=west,font=\ttfamily\bfseries\small] at (47,53) {Connected};
+\node[font=\ttfamily\small] at (90,125) {Idle};
+\node[font=\ttfamily\small] at (316.5,125) {Receiving};
+\node[font=\ttfamily\small] at (522,125) {Disconnected};
+\node[font=\ttfamily\scriptsize] at (196.5,105) {DataAvailable};
+\node[font=\ttfamily\scriptsize] at (196.5,148) {ReceiveComplete};
+\node[font=\ttfamily\scriptsize] at (424,114) {LinkLost};
 \end{tikzpicture}
-\caption{Dispatch of LinkLost in the network-client hierarchy. Receiving leaves the event unhandled. The dashed arrow follows its parent link to Connected. The solid arrow is the resulting transition, which exits Receiving and Connected and then enters Disconnected.}
+\caption{Parent-owned transition in a network client. The filled dot marks
+\texttt{Idle} as the initial child of \texttt{Connected}. Heavy outlines
+mark the active configuration in the example. When \texttt{Receiving}
+leaves \texttt{LinkLost} unhandled, the dispatcher offers the event to
+\texttt{Connected}. The transition exits \texttt{Receiving} and
+\texttt{Connected}, then enters \texttt{Disconnected}. The same transition
+applies when \texttt{Idle} is active.}
 \label{fig:intro-event-dispatch}
 \end{figure}
 
@@ -326,7 +335,8 @@ containment edge from a child to its immediate parent. These edges form a
 rooted tree. The root has a null parent, and every other state reaches
 that same root without revisiting a node. In the example, \texttt{Device}
 is a structural root and has no actions or transitions of its own.
-Figure~\ref{fig:camera-states} shows the transition edges.
+Figure~\ref{fig:camera-states} shows the same model as a nested statechart
+and as a graph with explicit parent links and transition edges.
 Table~\ref{tab:camera-parents} lists the parent chains.
 
 \begin{figure}[htbp]
@@ -358,9 +368,54 @@ Table~\ref{tab:camera-parents} lists the parent chains.
 \node[font=\ttfamily\scriptsize] at (408,91) {Start};
 \node[font=\ttfamily\scriptsize] at (408,138) {Stop};
 \end{tikzpicture}
-\caption{Camera state hierarchy and event-triggered transitions. The dashed outline marks the structural root. Filled dots mark the defaults for Device and On. TurnOff applies from either child of On.}
+\par\smallskip
+{\small (a) Nested statechart\par}
+\medskip
+\begin{tikzpicture}[x=0.235mm,y=-0.235mm,>=stealth,
+  state/.style={draw,rounded corners=2pt,minimum width=20mm,
+    minimum height=7mm,inner sep=2pt,font=\ttfamily\small},
+  parent link/.style={densely dotted,black,line width=.7pt},
+  transition/.style={->,black,line width=.55pt},
+  event/.style={font=\ttfamily\scriptsize,inner sep=1pt}]
+\path[use as bounding box] (0,0) rectangle (600,191);
+\node[state] (device) at (260,20) {Device};
+\node[state] (off) at (105,81) {Off};
+\node[state] (on) at (415,81) {On};
+\node[state] (idle) at (320,151) {Idle};
+\node[state] (capturing) at (510,151) {Capturing};
+\draw[parent link] (device.south) -- (off.north);
+\draw[parent link] (device.south) -- (on.north);
+\draw[parent link] (on.south) -- (idle.north);
+\draw[parent link] (on.south) -- (capturing.north);
+\draw[transition] ([yshift=1.2mm]off.east) -- node[event,above] {TurnOn}
+  ([yshift=1.2mm]on.west);
+\draw[transition] ([yshift=-1.2mm]on.west) -- node[event,below] {TurnOff}
+  ([yshift=-1.2mm]off.east);
+\draw[transition] ([yshift=1.2mm]idle.east) -- node[event,above] {Start}
+  ([yshift=1.2mm]capturing.west);
+\draw[transition] ([yshift=-1.2mm]capturing.west) -- node[event,below] {Stop}
+  ([yshift=-1.2mm]idle.east);
+\end{tikzpicture}
+\par\smallskip
+{\small (b) Parent links and declared transitions\par}
+\caption{Two views of the camera state machine. In (a), filled dots show the
+initial children of \texttt{Device} and \texttt{On}. In (b), dotted lines
+connect parents to children, and solid arrows lead from each declaring
+state to its transition target.}
 \label{fig:camera-states}
 \end{figure}
+
+The graph in Figure~\ref{fig:camera-states}(b) places \texttt{Device} at
+the root, above its children \texttt{Off} and \texttt{On}. The children
+of \texttt{On} are \texttt{Idle} and \texttt{Capturing}. The dispatcher
+follows parent links upward from the active leaf when an event is left
+unhandled. For example, if \texttt{TurnOff} arrives while
+\texttt{Capturing} is active, the dispatcher finds the transition on
+\texttt{On}. The machine exits \texttt{Capturing} and then \texttt{On}
+before entering \texttt{Off}, with \texttt{Device} remaining active.
+The reverse transition, \texttt{TurnOn}, targets \texttt{On}. The
+initial-child rule shown in Figure~\ref{fig:camera-states}(a) then enters
+\texttt{Idle}.
 
 \begin{table}[htbp]
 \centering

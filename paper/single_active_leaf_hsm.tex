@@ -142,44 +142,58 @@
 \maketitle
 
 \begin{abstract}
-A C++17 state machine can derive its active path from one leaf per
-exclusive region and a table of parent links. A camera clip recorder
-illustrates event propagation, transition selection, and the order of
-entry, exit, and transition actions. The accompanying examples extend
-the design with orthogonal regions, queued internal broadcasts, and
-shallow and deep history. The state machine and the application remain
-separate through explicit state, event, and action interfaces.
-Fixed-size storage and application-owned scheduling suit controllers
-with preallocated memory budgets.
+This paper presents a lightweight C++17 library for implementing
+hierarchical state machines with no external dependencies. The library
+supports nested states, entry and exit actions, and history-based
+reentry. It also supports orthogonal product composition, allowing
+independent aspects of system state to be modeled separately and
+combined without enumerating every combination by hand. The library
+separates application-specific state behavior from reusable machinery
+for event dispatch and transition execution. Its small footprint makes
+it suitable for embedded and general-purpose C++ applications.
 \end{abstract}
 
 {\small\tableofcontents}
 
 \section{Introduction}
 
-The control design of a reactive system specifies who handles events,
-which resources a mode owns, and when those resources are released.
-In the camera recorder, the capture session manages the encoder and
-output file. Pausing changes the recording substate and leaves the
-session active. An encoder fault exits the session and triggers its
-cleanup. A flat machine can express the same behavior. The
-hierarchical model makes the session boundary explicit and carries
-it into the C++ code for event handling, entry, and exit.
+A finite state machine describes system behavior in terms of states,
+events, and transitions. A hierarchical state machine (HSM) allows states
+to contain other states. A state with children is called a
+\emph{composite state}. In an exclusive hierarchy, each active composite
+state has exactly one active child. Following those children leads to an
+active leaf, and that leaf together with its ancestors defines the
+current state configuration.
 
-A finite state machine represents behavior using states, events and
-transitions. A hierarchical state machine (HSM) allows a state to
-contain other states. A state with children is a \emph{composite state}.
-In an exclusive hierarchy, an active composite has one active child.
-Following the active children leads to a single leaf. The leaf and its
-ancestors together describe the current configuration. When a child
-leaves an event unhandled, its parent can handle it. This lets the
-designer put behavior shared by several substates on their common
-parent. Harel provides the statechart model \cite{harel1987}, and Samek
+Hierarchy gives related states a place to share behavior. Event dispatch
+begins at the active leaf and proceeds toward the root until a state
+handles the event. A composite state can handle events common to its
+children and manage resources through entry and exit actions. Its active
+child can change while the composite state remains active and retains
+ownership of those resources.
+
+A flat state machine is a good fit for describing a single algorithm
+with a small set of states and transitions. For a complex reactive
+system, the model must also express how operating modes are organized,
+where faults are handled, which states own resources, and how subsystems
+coordinate. Harel points out that a flat model can suffer an exponential
+blow-up in the number of states when it explicitly enumerates
+combinations of subsystem states \cite[p.~243]{harel1987}. For example,
+\(n\) independent subsystems with two states each yield \(2^n\) combined
+states. Orthogonal regions let the designer specify those subsystems
+separately and describe how their behavior is coordinated. Hierarchy
+makes operating modes, shared event handling, and resource lifetimes
+explicit. Together, these mechanisms make the state machine a model of
+the system's control design.
+
+Harel introduced the statechart model \cite{harel1987}, and Samek
 describes event-driven implementation techniques in C and C++
-\cite{samek2008}. Boost.Statechart is an established C++ implementation
-with nested states, orthogonal regions, and history \cite{booststatechart}.
-This article develops the dispatch and lifecycle rules from a compact
-camera example and supplies runnable reference implementations.
+\cite{samek2008}. Boost.Statechart provides an established C++
+implementation with nested states, orthogonal regions, and history
+\cite{booststatechart}. This article presents a lightweight C++17 library
+with no external dependencies. It describes how the library represents
+state hierarchies, dispatches events, computes exit and entry paths, and
+supports history and orthogonal product composition.
 
 Harel identifies three extensions to conventional state diagrams
 \cite{harel1987}. The C++ design addresses all three.
@@ -193,6 +207,26 @@ All regions select transitions against the same pre-event configuration.
 internal event. The application feeds it back to the shared dispatcher,
 which offers it to every active region after the current step finishes.
 \end{description}
+
+Hierarchy determines how states are organized and how events reach their
+handlers. Moore and Mealy describe how outputs are determined
+\cite{stanford2002}. A Moore output depends only on the current state
+configuration. A Mealy output depends on both the current configuration
+and the input event. The same hierarchical state machine can use both
+forms. State-dependent outputs can be derived from the active
+configuration, while event-dependent outputs can be produced by event
+handlers or transition actions.
+
+The core design uses an exclusive hierarchy with one active leaf.
+Section~\ref{sec:orthogonal-product} extends it to AND composites. The manager records the leaf and derives the active path from the
+hierarchy. Events are dispatched serially, with each event processed
+through the end of its transition before the next event is dispatched.
+
+The runnable examples use a camera recorder to illustrate these rules.
+A capture session owns the encoder and output file. Pausing changes the
+active recording substate while the session stays active. An encoder
+fault can be handled at the session level, where exiting the session
+releases those resources.
 
 The camera example in Section~\ref{sec:orthogonal-product} combines
 orthogonality with internal broadcast. Here each generated event is
@@ -284,43 +318,6 @@ Figure~\ref{fig:intro-event-dispatch} traces a LinkLost event from the active le
 \caption{Dispatch of LinkLost in the network-client hierarchy. Receiving leaves the event unhandled. The dashed arrow follows its parent link to Connected. The solid arrow is the resulting transition, which exits Receiving and Connected and then enters Disconnected.}
 \label{fig:intro-event-dispatch}
 \end{figure}
-
-\section{Moore and Mealy outputs}
-
-Hierarchy determines how states are organized and how events find their
-handlers. Moore and Mealy describe how outputs are determined
-\cite{stanford2002}. The same state hierarchy supports either output
-model. In this single-leaf design, the active leaf identifies the whole
-configuration through its parent chain.
-
-\begin{description}
-\item[Moore output.]
-The output is a function of the current configuration. For example, a
-camera's recording indicator can be on exactly while \texttt{Capturing}
-is active. The manager can derive the indicator value from the active
-state or maintain it through the relevant entry and exit actions.
-\item[Mealy output.]
-The output is a function of the current configuration and the input
-event. For example, while the camera is in \texttt{Capturing},
-\texttt{FrameReady} can emit a frame and keep the state active.
-\texttt{StatusRequest} in the same state can emit a status reply.
-A handler can emit the output and return \texttt{Handled}. If the
-output belongs to a transition, the manager can run the transition
-action after exit actions and before entry actions.
-\end{description}
-
-A controller can use both styles. The camera can expose a persistent
-recording indicator and also emit event-driven frame and status messages.
-The dispatcher can use the same parent links and transition rules for
-both. A one-time action executed on entry is distinct from a persistent
-Moore output. It can be used to update that output when the configuration
-changes.
-
-The core design uses an exclusive hierarchy with one active leaf.
-Section~\ref{sec:orthogonal-product} extends it to AND composites. The manager records the leaf and derives the active path from the
-hierarchy. Events are dispatched serially, with each event processed
-through the end of its transition before the next event is dispatched.
-
 
 \section{Hierarchy and transitions}
 

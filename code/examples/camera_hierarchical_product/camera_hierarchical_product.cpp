@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Felix Tsipis
+// SPDX-License-Identifier: MIT
+
 #include "live_state.hpp"
 #include "off_state.hpp"
 #include "powered_state.hpp"

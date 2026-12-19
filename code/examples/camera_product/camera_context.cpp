@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Felix Tsipis
+// SPDX-License-Identifier: MIT
+
 #include "camera_context.hpp"
 
 #include <cassert>

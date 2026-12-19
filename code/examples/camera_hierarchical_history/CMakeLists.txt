@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Felix Tsipis
+# SPDX-License-Identifier: MIT
+
 add_executable(camera_hierarchical_history
     camera_hierarchical_history.cpp
     camera_state.hpp

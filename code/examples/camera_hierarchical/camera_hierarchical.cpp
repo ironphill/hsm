@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Felix Tsipis
+// SPDX-License-Identifier: MIT
+
 #include "clip_session_state.hpp"
 #include "paused_state.hpp"
 #include "preview_state.hpp"

@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Felix Tsipis
+# SPDX-License-Identifier: MIT
+
 add_executable(camera_clip
     camera_clip.cpp
     clip_model.hpp

@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Felix Tsipis
+# SPDX-License-Identifier: MIT
+
 add_library(hsm INTERFACE
     hsm/history.hpp
     hsm/object_machine.hpp

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Felix Tsipis
+// SPDX-License-Identifier: MIT
+
 #include "flat_recording_state.hpp"
 #include "preview_state.hpp"
 #include "trace.hpp"

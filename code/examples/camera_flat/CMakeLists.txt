@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Felix Tsipis
+# SPDX-License-Identifier: MIT
+
 add_executable(camera_flat
     camera_flat.cpp
     camera_state.hpp

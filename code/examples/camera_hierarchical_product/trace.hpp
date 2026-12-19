@@ -1,0 +1,44 @@
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <initializer_list>
+#include <string_view>
+
+namespace examples::camera_hierarchical_product {
+
+enum class Action : unsigned char {
+    None,
+    PowerOn,
+    PowerDown,
+    EnterCapture,
+    ExitCapture,
+    EnterStorage,
+    ExitStorage
+};
+
+class Trace {
+public:
+    Trace() = default;
+    Trace(const Trace&) = default;
+    Trace(Trace&&) = default;
+    Trace& operator=(const Trace&) = default;
+    Trace& operator=(Trace&&) = default;
+    ~Trace() = default;
+
+    // Save a simulated action in fixed-capacity storage.
+    void add(Action action) noexcept;
+
+    // Compare the entire trace, including the order of actions.
+    bool matches(std::initializer_list<Action> expected) const noexcept;
+
+    // Print the checked actions for this demonstration.
+    void print(std::string_view title) const;
+
+private:
+    std::array<Action, 32> actions_{};
+    std::size_t size_ = 0;
+    bool overflow_ = false;
+};
+
+} // namespace examples::camera_hierarchical_product

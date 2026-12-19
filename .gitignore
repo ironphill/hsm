@@ -1,0 +1,29 @@
+/build/
+/.vs/
+/CMakeUserPresets.json
+
+# CMake builds for the C++ project
+/code/build/
+/code/out/
+/code/CMakeUserPresets.json
+
+# Visual Studio local settings
+/code/**/.vs/
+/code/**/*.vcxproj.user
+
+# LaTeX build artifacts and PDFs under paper/
+/paper/**/*.aux
+/paper/**/*.bbl
+/paper/**/*.bcf
+/paper/**/*.blg
+/paper/**/*.fdb_latexmk
+/paper/**/*.fls
+/paper/**/*.lof
+/paper/**/*.log
+/paper/**/*.lot
+/paper/**/*.out
+/paper/**/*.pdf
+/paper/**/*.run.xml
+/paper/**/*.synctex
+/paper/**/*.synctex.gz
+/paper/**/*.toc

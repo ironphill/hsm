@@ -1,0 +1,2257 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{url}
+\usepackage{tikz}
+\usepackage{float}
+\usepackage[margin=24mm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\setcounter{tocdepth}{2}
+
+\title{Implementing Hierarchical State Machines in C++17}
+\author{Felix Tsipis}
+\date{}
+
+\newcommand{\FlatCameraChart}{%
+\begin{tikzpicture}[x=0.235mm,y=-0.235mm,>=stealth,every node/.style={inner sep=0pt}]
+\path[use as bounding box] (0,0) rectangle (600,137);
+\draw[fill=white,draw=black,rounded corners=2pt,line width=.45pt] (66,58) rectangle (220,106);
+\draw[fill=white,draw=black,rounded corners=2pt,line width=.45pt] (380,58) rectangle (534,106);
+\draw[->,line width=.55pt] (143,27) -- (143,58);
+\draw[->,line width=.55pt] (220,73) -- (380,73);
+\draw[->,line width=.55pt] (380,91) -- (220,91);
+\fill[black] (143,27) circle[radius=.92mm];
+\node[font=\ttfamily\small] at (143,82) {Previewing};
+\node[font=\ttfamily\small] at (457,82) {Recording};
+\node[font=\ttfamily\scriptsize] at (300,61) {StartClip};
+\node[font=\ttfamily\scriptsize] at (300,105) {FinishClip};
+\end{tikzpicture}
+}
+
+\newcommand{\HierarchicalCameraChart}{%
+\begin{tikzpicture}[x=0.235mm,y=-0.235mm,>=stealth,every node/.style={inner sep=0pt}]
+\path[use as bounding box] (0,0) rectangle (600,278);
+\draw[fill=white,draw=black,rounded corners=1pt,dashed,line width=.45pt] (12,12) rectangle (588,270);
+\draw[fill=white,draw=black,rounded corners=2pt,line width=.45pt] (44,110) rectangle (173,150);
+\draw[fill=white,draw=black,rounded corners=2pt,line width=.8pt] (275,44) rectangle (565,253);
+\draw[fill=white,draw=black,rounded corners=2pt,line width=.45pt] (354,94) rectangle (496,129);
+\draw[fill=white,draw=black,rounded corners=2pt,line width=.45pt] (354,193) rectangle (496,228);
+\draw[->,line width=.55pt] (108,80) -- (108,110);
+\draw[->,line width=.55pt] (425,75) -- (425,94);
+\draw[->,line width=.55pt] (173,119) -- (275,119);
+\draw[->,line width=.55pt] (275,139) -- (173,139);
+\draw[->,line width=.55pt] (400,129) -- (400,193);
+\draw[->,line width=.55pt] (449,193) -- (449,129);
+\fill[black] (108,80) circle[radius=.92mm];
+\fill[black] (425,75) circle[radius=.92mm];
+\node[font=\ttfamily\small] at (108.5,130) {Previewing};
+\node[font=\ttfamily\small] at (425,111.5) {Recording};
+\node[font=\ttfamily\small] at (425,210.5) {Paused};
+\node[anchor=west,font=\bfseries\small] at (25,30) {On};
+\node[anchor=west,font=\bfseries\small] at (287,63) {ClipSession};
+\node[font=\ttfamily\scriptsize] at (224,105) {StartClip};
+\node[font=\ttfamily\scriptsize] at (224,154) {FinishClip};
+\node[font=\ttfamily\scriptsize] at (376,162) {Pause};
+\node[font=\ttfamily\scriptsize] at (483,162) {Resume};
+\end{tikzpicture}
+}
+
+\newcommand{\CameraHistoryChart}{%
+\begin{tikzpicture}[x=0.235mm,y=-0.235mm,>=stealth,every node/.style={inner sep=0pt}]
+\path[use as bounding box] (0,0) rectangle (600,380);
+\draw[fill=white,draw=black,rounded corners=1pt,dashed,line width=.45pt] (10,10) rectangle (590,369);
+\draw[fill=white,draw=black,rounded corners=2pt,line width=.45pt] (42,121) rectangle (157,253);
+\draw[fill=white,draw=black,rounded corners=2pt,line width=.8pt] (265,38) rectangle (570,354);
+\draw[fill=white,draw=black,rounded corners=2pt,line width=.45pt] (390,91) rectangle (529,125);
+\draw[fill=white,draw=black,rounded corners=2pt,line width=.8pt] (325,162) rectangle (554,335);
+\draw[fill=white,draw=black,rounded corners=2pt,line width=.45pt] (392,215) rectangle (529,249);
+\draw[fill=white,draw=black,rounded corners=2pt,line width=.45pt] (392,286) rectangle (529,320);
+\draw[->,line width=.55pt] (100,92) -- (100,121);
+\draw[->,line width=.55pt] (460,71) -- (460,91);
+\draw[->,line width=.55pt] (460,198) -- (460,215);
+\draw[->,line width=.55pt] (157,134) -- (265,134);
+\draw[->,line width=.55pt] (157,173) -- (281,173);
+\draw[->,line width=.55pt] (157,212) -- (281,212);
+\draw[->,line width=.55pt] (265,244) -- (157,244);
+\draw[->,line width=.55pt] (442,125) -- (442,162);
+\draw[->,line width=.55pt] (485,162) -- (485,125);
+\draw[->,line width=.55pt] (422,249) -- (422,286);
+\draw[->,line width=.55pt] (481,286) -- (481,249);
+\fill[black] (100,92) circle[radius=.92mm];
+\fill[black] (460,71) circle[radius=.92mm];
+\fill[black] (460,198) circle[radius=.92mm];
+\draw[fill=white,draw=black,line width=.45pt] (292,173) circle[radius=2.5mm];
+\draw[fill=white,draw=black,line width=.45pt] (292,212) circle[radius=2.5mm];
+\node[font=\ttfamily\small] at (99.5,187) {Off};
+\node[font=\ttfamily\small] at (459.5,108) {Previewing};
+\node[font=\ttfamily\small] at (460.5,232) {Recording};
+\node[font=\ttfamily\small] at (460.5,303) {Paused};
+\node[anchor=west,font=\bfseries\small] at (21,29) {Camera};
+\node[anchor=west,font=\bfseries\small] at (277,54) {On};
+\node[anchor=west,font=\bfseries\small] at (338,180) {ClipSession};
+\node[font=\ttfamily\scriptsize] at (211,121) {PowerOn};
+\node[font=\ttfamily\scriptsize] at (214,160) {ResumeShallow};
+\node[font=\ttfamily\scriptsize] at (214,198) {ResumeDeep};
+\node[font=\ttfamily\scriptsize] at (209,257) {PowerOff};
+\node[font=\ttfamily\scriptsize] at (400,141) {StartClip};
+\node[font=\ttfamily\scriptsize] at (526,141) {FinishClip};
+\node[font=\ttfamily\scriptsize] at (399,268) {Pause};
+\node[font=\ttfamily\scriptsize] at (513,268) {Resume};
+\node[font=\ttfamily\scriptsize] at (292,173) {H};
+\node[font=\ttfamily\scriptsize] at (292,212) {H*};
+\end{tikzpicture}
+}
+
+\newcommand{\HierarchicalProductChart}{%
+\begin{tikzpicture}[x=.235mm,y=-.235mm,>=stealth]
+\path[use as bounding box] (0,0) rectangle (600,255);
+\draw[dashed,rounded corners=3pt] (5,5) rectangle (595,250);
+\draw[rounded corners=3pt] (20,108) rectangle (112,151);
+\draw[rounded corners=3pt] (232,34) rectangle (578,237);
+\draw[rounded corners=3pt] (260,65) rectangle (550,158);
+\draw[rounded corners=2pt] (276,98) rectangle (397,143);
+\draw[rounded corners=2pt] (413,98) rectangle (534,143);
+\draw[rounded corners=3pt] (258,192) rectangle (370,223);
+\fill (66,80) circle[radius=.92mm];
+\fill (505,48) circle[radius=.92mm];
+\draw[->] (66,80) -- (66,108);
+\draw[->] (505,48) -- (505,65);
+\draw[->] (112,117) -- (232,117);
+\draw[->] (232,141) -- (112,141);
+\draw[->] (280,158) -- (280,192);
+\draw[->] (342,192) -- (342,158);
+\node[anchor=west,font=\bfseries] at (18,24) {Camera};
+\node[font=\ttfamily] at (66,130) {Off};
+\node[anchor=west,font=\ttfamily] at (241,48) {Powered};
+\node[anchor=west,font=\ttfamily] at (272,82) {Live (AND)};
+\node[font=\ttfamily] at (336,112) {Capture};
+\node[font=\ttfamily] at (473,112) {Storage};
+\node[font=\ttfamily\scriptsize] at (336,129) {default: Previewing};
+\node[font=\ttfamily\scriptsize] at (473,129) {default: Missing};
+\node[font=\ttfamily] at (314,207) {Standby};
+\node[font=\ttfamily\scriptsize] at (172,106) {PowerOn};
+\node[font=\ttfamily\scriptsize] at (172,152) {PowerOff};
+\node[font=\ttfamily\scriptsize] at (306,174) {Sleep};
+\node[anchor=west,font=\ttfamily\scriptsize] at (349,174) {Wake};
+\end{tikzpicture}
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A C++17 state machine can derive its active path from one leaf per
+exclusive region and a table of parent links. A camera clip recorder
+illustrates event propagation, transition selection, and the order of
+entry, exit, and transition actions. The accompanying examples extend
+the design with orthogonal regions, queued internal broadcasts, and
+shallow and deep history. The state machine and the application remain
+separate through explicit state, event, and action interfaces.
+Fixed-size storage and application-owned scheduling suit controllers
+with preallocated memory budgets.
+\end{abstract}
+
+{\small\tableofcontents}
+
+\section{Introduction}
+
+The control design of a reactive system specifies who handles events,
+which resources a mode owns, and when those resources are released.
+In the camera recorder, the capture session manages the encoder and
+output file. Pausing changes the recording substate and leaves the
+session active. An encoder fault exits the session and triggers its
+cleanup. A flat machine can express the same behavior. The
+hierarchical model makes the session boundary explicit and carries
+it into the C++ code for event handling, entry, and exit.
+
+A finite state machine represents behavior using states, events and
+transitions. A hierarchical state machine (HSM) allows a state to
+contain other states. A state with children is a \emph{composite state}.
+In an exclusive hierarchy, an active composite has one active child.
+Following the active children leads to a single leaf. The leaf and its
+ancestors together describe the current configuration. When a child
+leaves an event unhandled, its parent can handle it. This lets the
+designer put behavior shared by several substates on their common
+parent. Harel provides the statechart model \cite{harel1987}, and Samek
+describes event-driven implementation techniques in C and C++
+\cite{samek2008}. Boost.Statechart is an established C++ implementation
+with nested states, orthogonal regions, and history \cite{booststatechart}.
+This article develops the dispatch and lifecycle rules from a compact
+camera example and supplies runnable reference implementations.
+
+Harel identifies three extensions to conventional state diagrams
+\cite{harel1987}. The C++ design addresses all three.
+
+\begin{description}
+\item[Hierarchy (depth).] Parent links encode nested states. The dispatcher
+starts at the active leaf and passes an unhandled event to its ancestors.
+\item[Orthogonality.] The product engine keeps one active leaf per region.
+All regions select transitions against the same pre-event configuration.
+\item[Broadcast communication.] An action in one region can post an
+internal event. The application feeds it back to the shared dispatcher,
+which offers it to every active region after the current step finishes.
+\end{description}
+
+The camera example in Section~\ref{sec:orthogonal-product} combines
+orthogonality with internal broadcast. Here each generated event is
+dispatched after the step that emitted it, in the order it was posted.
+Harel discusses how chains of generated events can participate in a
+single statechart step \cite[pp.~264--265]{harel1987}.
+
+Consider a camera controller with top-level modes \texttt{Off} and
+\texttt{On}. The \texttt{On} state contains \texttt{Idle} and
+\texttt{Capturing}. When the camera is capturing, the active path is
+\texttt{Device} $\to$ \texttt{On} $\to$ \texttt{Capturing}.
+\texttt{Stop} takes the camera back to \texttt{Idle} while it remains
+powered. \texttt{TurnOff} can be handled once by \texttt{On} and applies
+from either child.
+Figure~\ref{fig:intro-refinement} shows how the On mode is refined.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.235mm,y=-0.235mm,>=stealth,every node/.style={inner sep=0pt}]
+\path[use as bounding box] (0,0) rectangle (600,231);
+\draw[fill=white,rounded corners=1pt,dashed,line width=.42pt] (8,14) rectangle (200,222);
+\draw[fill=white,rounded corners=2pt,line width=.45pt] (22,108) rectangle (71,142);
+\draw[fill=white,rounded corners=2pt,line width=.8pt] (139,108) rectangle (188,142);
+\draw[fill=white,rounded corners=1pt,dashed,line width=.42pt] (248,14) rectangle (592,222);
+\draw[fill=white,rounded corners=2pt,line width=.45pt] (262,108) rectangle (314,142);
+\draw[fill=white,rounded corners=2pt,line width=.8pt] (391,49) rectangle (577,209);
+\draw[fill=white,rounded corners=2pt,line width=.45pt] (456,87) rectangle (527,117);
+\draw[fill=white,rounded corners=2pt,line width=.8pt] (440,165) rectangle (543,195);
+\draw[->,line width=.55pt] (46.5,78) -- (46.5,108);
+\draw[->,line width=.55pt] (288,78) -- (288,108);
+\draw[->,line width=.55pt] (71,118) -- (139,118);
+\draw[->,line width=.55pt] (139,133) -- (71,133);
+\draw[->,line width=.55pt] (314,118) -- (391,118);
+\draw[->,line width=.55pt] (391,133) -- (314,133);
+\draw[->,line width=.55pt] (491.5,69) -- (491.5,87);
+\draw[->,line width=.55pt] (470,117) -- (470,165);
+\draw[->,line width=.55pt] (514,165) -- (514,117);
+\draw[->,dashed,line width=.45pt] (204,125) -- (244,125);
+\fill (46.5,78) circle[radius=.92mm];
+\fill (288,78) circle[radius=.92mm];
+\fill (491.5,69) circle[radius=.92mm];
+\node[anchor=west,font=\bfseries\small] at (20,32) {Device (flat)};
+\node[anchor=west,font=\bfseries\small] at (260,32) {Device (hierarchical)};
+\node[anchor=west,font=\bfseries\small] at (403,66) {On};
+\node[font=\ttfamily\small] at (46.5,125) {Off};
+\node[font=\ttfamily\small] at (163.5,125) {On};
+\node[font=\ttfamily\small] at (288,125) {Off};
+\node[font=\ttfamily\small] at (491.5,102) {Idle};
+\node[font=\ttfamily\small] at (491.5,180) {Capturing};
+\node[font=\ttfamily\scriptsize] at (105,108) {TurnOn};
+\node[font=\ttfamily\scriptsize] at (105,145) {TurnOff};
+\node[font=\ttfamily\scriptsize] at (352.5,108) {TurnOn};
+\node[font=\ttfamily\scriptsize] at (352.5,145) {TurnOff};
+\node[font=\ttfamily\scriptsize] at (447,141) {Start};
+\node[font=\ttfamily\scriptsize] at (537,141) {Stop};
+\node[font=\scriptsize] at (224,115) {Refine};
+\end{tikzpicture}
+\caption{Refining a flat camera controller into a hierarchy. TurnOn and TurnOff connect Off to the composite On state. Inside On, Start and Stop connect Idle and Capturing. Filled dots mark entry to Off and the default child Idle within On. Heavy outlines show the active states during capture.}
+\label{fig:intro-refinement}
+\end{figure}
+
+The same pattern applies to a network client. A \texttt{Connected}
+state can contain \texttt{Idle} and \texttt{Receiving}. The
+\texttt{Receiving} state handles incoming data, while \texttt{Connected}
+handles \texttt{LinkLost} from either child by moving the client to
+\texttt{Disconnected}. Additional substates of \texttt{Connected} can inherit the same
+link-loss rule.
+Figure~\ref{fig:intro-event-dispatch} traces a LinkLost event from the active leaf.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.235mm,y=-0.235mm,>=stealth,every node/.style={inner sep=0pt}]
+\path[use as bounding box] (0,0) rectangle (600,195);
+\draw[fill=white,rounded corners=1pt,dashed,line width=.42pt] (10,10) rectangle (590,184);
+\draw[fill=white,rounded corners=2pt,line width=.8pt] (31,36) rectangle (351,169);
+\draw[fill=white,rounded corners=2pt,line width=.45pt] (58,112) rectangle (141,146);
+\draw[fill=white,rounded corners=2pt,line width=.8pt] (178,112) rectangle (312,146);
+\draw[fill=white,rounded corners=2pt,line width=.45pt] (442,78) rectangle (575,114);
+\draw[->,line width=.55pt,dashed] (245,112) -- (245,40);
+\draw[->,line width=.55pt] (351,96) -- (442,96);
+\node[anchor=west,font=\bfseries\small] at (23,25) {Network client};
+\node[anchor=west,font=\bfseries\small] at (47,53) {Connected};
+\node[font=\ttfamily\small] at (99.5,129) {Idle};
+\node[font=\ttfamily\small] at (245,129) {Receiving};
+\node[font=\ttfamily\small] at (508.5,96) {Disconnected};
+\node[font=\small] at (171,83) {Unhandled at leaf};
+\node[font=\ttfamily\small] at (396.5,82) {LinkLost};
+\end{tikzpicture}
+\caption{Dispatch of LinkLost in the network-client hierarchy. Receiving leaves the event unhandled. The dashed arrow follows its parent link to Connected. The solid arrow is the resulting transition, which exits Receiving and Connected and then enters Disconnected.}
+\label{fig:intro-event-dispatch}
+\end{figure}
+
+\section{Moore and Mealy outputs}
+
+Hierarchy determines how states are organized and how events find their
+handlers. Moore and Mealy describe how outputs are determined
+\cite{stanford2002}. The same state hierarchy supports either output
+model. In this single-leaf design, the active leaf identifies the whole
+configuration through its parent chain.
+
+\begin{description}
+\item[Moore output.]
+The output is a function of the current configuration. For example, a
+camera's recording indicator can be on exactly while \texttt{Capturing}
+is active. The manager can derive the indicator value from the active
+state or maintain it through the relevant entry and exit actions.
+\item[Mealy output.]
+The output is a function of the current configuration and the input
+event. For example, while the camera is in \texttt{Capturing},
+\texttt{FrameReady} can emit a frame and keep the state active.
+\texttt{StatusRequest} in the same state can emit a status reply.
+A handler can emit the output and return \texttt{Handled}. If the
+output belongs to a transition, the manager can run the transition
+action after exit actions and before entry actions.
+\end{description}
+
+A controller can use both styles. The camera can expose a persistent
+recording indicator and also emit event-driven frame and status messages.
+The dispatcher can use the same parent links and transition rules for
+both. A one-time action executed on entry is distinct from a persistent
+Moore output. It can be used to update that output when the configuration
+changes.
+
+The core design uses an exclusive hierarchy with one active leaf.
+Section~\ref{sec:orthogonal-product} extends it to AND composites. The manager records the leaf and derives the active path from the
+hierarchy. Events are dispatched serially, with each event processed
+through the end of its transition before the next event is dispatched.
+
+
+\section{Hierarchy and transitions}
+
+The states are vertices in two directed graphs. Each parent pointer is a
+containment edge from a child to its immediate parent. These edges form a
+rooted tree. The root has a null parent, and every other state reaches
+that same root without revisiting a node. In the example, \texttt{Device}
+is a structural root and has no actions or transitions of its own.
+Figure~\ref{fig:camera-states} shows the transition edges.
+Table~\ref{tab:camera-parents} lists the parent chains.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=0.235mm,y=-0.235mm,>=stealth,
+  every node/.style={inner sep=0pt,text=black},
+  transition/.style={->,draw=black,line width=.55pt}]
+\path[use as bounding box] (0,0) rectangle (600,205);
+\draw[rounded corners=1pt,fill=white,draw=black,dashed,line width=.45pt] (8,8) rectangle (592,198);
+\draw[rounded corners=2pt,fill=white,draw=black,line width=.75pt] (257,36) rectangle (574,181);
+\draw[rounded corners=2pt,fill=white,draw=black,line width=.5pt] (41,89) rectangle (132,128);
+\draw[rounded corners=2pt,fill=white,draw=black,line width=.5pt] (279,89) rectangle (357,128);
+\draw[rounded corners=2pt,fill=white,draw=black,line width=.5pt] (459,89) rectangle (560,128);
+\draw[transition] (86.5,63) -- (86.5,89);
+\draw[transition] (132,100) -- (257,100);
+\draw[transition] (257,118) -- (132,118);
+\draw[transition] (318,69) -- (318,89);
+\draw[transition] (357,100) -- (459,100);
+\draw[transition] (459,118) -- (357,118);
+\fill[black] (86.5,63) circle[radius=.92mm];
+\fill[black] (318,69) circle[radius=.92mm];
+\node[anchor=west,font=\ttfamily\bfseries\small] at (20,23) {Device};
+\node[anchor=west,font=\ttfamily\bfseries\small] at (269,51) {On};
+\node[font=\ttfamily\small] at (86.5,108.5) {Off};
+\node[font=\ttfamily\small] at (318,108.5) {Idle};
+\node[font=\ttfamily\small] at (509.5,108.5) {Capturing};
+\node[font=\ttfamily\scriptsize] at (194,91) {TurnOn};
+\node[font=\ttfamily\scriptsize] at (194,138) {TurnOff};
+\node[font=\ttfamily\scriptsize] at (408,91) {Start};
+\node[font=\ttfamily\scriptsize] at (408,138) {Stop};
+\end{tikzpicture}
+\caption{Camera state hierarchy and event-triggered transitions. The dashed outline marks the structural root. Filled dots mark the defaults for Device and On. TurnOff applies from either child of On.}
+\label{fig:camera-states}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Parent chains in the camera state hierarchy.}
+\label{tab:camera-parents}
+\begin{tabular}{ll}
+\hline
+State & Parent chain \\
+\hline
+\texttt{Off} & \texttt{Off} $\to$ \texttt{Device} \\
+\texttt{On} & \texttt{On} $\to$ \texttt{Device} \\
+\texttt{Idle} & \texttt{Idle} $\to$ \texttt{On} $\to$ \texttt{Device} \\
+\texttt{Capturing} &
+  \texttt{Capturing} $\to$ \texttt{On} $\to$ \texttt{Device} \\
+\hline
+\end{tabular}
+\end{table}
+
+A targeted transition connects its declaring state to the state it
+selects. Handlers or a transition table can encode these edges. For
+example, \texttt{Start} selects the edge from \texttt{Idle} to
+\texttt{Capturing}, and \texttt{Stop} selects the reverse edge. Cycles
+and self-loops are valid. An event can select at most one such edge
+per exclusive region. Parent links supply the exit and entry paths.
+
+\section{C++ implementation}
+\label{sec:object-dispatch}
+
+The camera controller is developed in three steps. First it is a flat
+machine with preview and recording modes. Next, a clip session owns
+the encoder and file while its children control recording and pause.
+Finally, an operating mode with history can resume a previous branch
+after power is restored. The steps use the same abstract class
+\texttt{State<Id, Event>}. The library supplies the managers and the
+application supplies the state classes, IDs, events, and device actions.
+The code declares the destructor and copy and move operations explicitly.
+Managers have fixed identities. State objects that hold reference members
+can be copied or moved, and their assignment operations are deleted.
+
+The excerpts in this section are taken from
+\path{code/lib/hsm/object_machine.hpp} and the three independent
+projects in Table~\ref{tab:camera-application-files}. Each application
+constructs its state objects before it constructs the manager and calls
+\texttt{stop()} before those objects go out of scope.
+
+\subsection{Flat state machine}
+\label{sec:flat-model}
+
+\subsubsection{Model}
+
+Figure~\ref{fig:cpp-flat-states} shows the flat camera. Its initial
+state is \texttt{Previewing}. \texttt{StartClip} enters
+\texttt{Recording}, and \texttt{FinishClip} returns to preview.
+In \texttt{Recording}, \texttt{FrameReady} writes a frame and leaves
+the current state in place.
+
+\begin{figure}[H]
+\centering
+\FlatCameraChart{}
+\caption{The flat camera has one active state while running. The initial marker selects Previewing. FrameReady writes a frame within Recording.}
+\label{fig:cpp-flat-states}
+\end{figure}
+
+The camera's state ID is an enum value and the registered state is a
+C++ object. The enum locates the object in the registry.
+Figure~\ref{fig:cpp-flat-classes} shows their relationship to the
+abstract class. \texttt{CameraState} supplies common device hooks,
+and each concrete class defines the events it understands.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.235mm,y=-0.235mm,>=stealth,every node/.style={inner sep=0pt}]
+\path[use as bounding box] (0,0) rectangle (600,226);
+\draw[fill=white,draw=black,rounded corners=1pt,dashed,line width=.45pt] (13,8) rectangle (587,99);
+\draw[fill=white,draw=black,rounded corners=2pt,line width=.45pt] (48,44) rectangle (233,86);
+\draw[fill=white,draw=black,rounded corners=2pt,line width=.45pt] (385,44) rectangle (550,86);
+\draw[fill=white,draw=black,rounded corners=2pt,line width=.45pt] (384,114) rectangle (552,152);
+\draw[fill=white,draw=black,rounded corners=2pt,line width=.45pt] (52,177) rectangle (216,214);
+\draw[fill=white,draw=black,rounded corners=2pt,line width=.45pt] (367,177) rectangle (569,214);
+\draw[->,line width=.55pt] (233,64) -- (385,64);
+\draw[->,line width=.55pt] (468,114) -- (468,86);
+\draw[->,line width=.55pt] (151,177) -- (384,136);
+\draw[->,line width=.55pt] (468,177) -- (468,152);
+\node[font=\ttfamily\small] at (140.5,65) {FlatMachine};
+\node[font=\ttfamily\small] at (467.5,65) {State (abstract)};
+\node[font=\ttfamily\small] at (468,133) {CameraState};
+\node[font=\ttfamily\small] at (134,195.5) {PreviewState};
+\node[font=\ttfamily\small] at (468,195.5) {FlatRecordingState};
+\node[anchor=west,font=\bfseries\small] at (24,25) {Library};
+\node[anchor=west,font=\bfseries\small] at (24,121) {Camera application};
+\node[font=\ttfamily\scriptsize] at (307,50) {dispatch and hooks};
+\node[font=\ttfamily\scriptsize] at (429,100) {derives};
+\node[font=\ttfamily\scriptsize] at (246,148) {derives};
+\node[font=\ttfamily\scriptsize] at (511,165) {derives};
+\end{tikzpicture}
+\caption{The flat library calls the abstract State interface. CameraState implements common device hooks. PreviewState and FlatRecordingState supply the event behavior.}
+\label{fig:cpp-flat-classes}
+\end{figure}
+
+\subsubsection{Library side}
+
+\texttt{Id} names the application's state ID type, and \texttt{Event}
+names its event type. In the camera source, \texttt{Reply} is an alias
+for \texttt{EventResult<Id>}.
+
+\begin{verbatim}
+using Id = CameraStateId;
+using Event = CameraEvent;
+using Reply = hsm::objects::EventResult<Id>;
+\end{verbatim}
+
+\texttt{State<Id, Event>} declares the behavior that a manager can call. \texttt{handle()} may leave an event unhandled, consume it in
+place, or request a transition to a state ID. The transition hook is
+called after exit and before entry. Its default implementation has
+no action. A handler can perform an in-place action when it consumes
+an event. State-changing effects belong in the lifecycle and transition
+hooks. The result type also carries entry options used in the
+hierarchical examples.
+
+\begin{verbatim}
+enum class Outcome { Unhandled, Handled, Transition };
+enum class TransitionKind { External, Local };
+enum class DispatchResult {
+    InactiveOrBusy, Unhandled, Handled, Transitioned, InvalidTransition
+};
+
+template<class Id>
+struct EventResult {
+    EventResult() = default;
+    EventResult(const EventResult&) = default;
+    EventResult(EventResult&&) = default;
+    EventResult& operator=(const EventResult&) = default;
+    EventResult& operator=(EventResult&&) = default;
+    ~EventResult() = default;
+
+    Outcome outcome = Outcome::Unhandled;
+    std::optional<Id> target;
+    TransitionKind kind = TransitionKind::External;
+    HistoryEntry entry = HistoryEntry::Initial;
+
+    // Consume an event without a state change.
+    static EventResult handled() noexcept
+    {
+        return {Outcome::Handled, std::nullopt};
+    }
+
+    // Request a transition, including how a composite target is entered.
+    static EventResult go(Id destination, TransitionKind kind = TransitionKind::External,
+                          HistoryEntry entry = HistoryEntry::Initial) noexcept
+    {
+        return {Outcome::Transition, destination, kind, entry};
+    }
+};
+\end{verbatim}
+
+\begin{verbatim}
+template<class Id, class Event>
+class State {
+public:
+    State() = default;
+    State(const State&) = default;
+    State(State&&) = default;
+    State& operator=(const State&) = default;
+    State& operator=(State&&) = default;
+    virtual ~State() = default;
+
+    // Offer an event to this state and report its decision.
+    virtual EventResult<Id> handle(const Event& event) noexcept = 0;
+
+    // Run when the manager enters this state.
+    virtual void on_entry() noexcept {}
+
+    // Run when the manager leaves this state.
+    virtual void on_exit() noexcept {}
+
+    // Run on the declaring state between exits and entries.
+    virtual void on_transition(const Event&, Id) noexcept {}
+};
+\end{verbatim}
+
+\texttt{FlatMachine} holds a registry of borrowed pointers and a
+current ID. Starting it enters the selected initial state, and
+stopping it exits the current state. During dispatch it offers the
+event to one object. For a transition, it validates the target, exits
+the current state, calls the declaring object's transition action, and
+enters the target. An external self-transition runs both lifecycle
+hooks. The active ID is published once entry completes.
+
+\begin{verbatim}
+// Dispatch to just the current state and apply a valid transition.
+DispatchResult dispatch(const Event& event) noexcept
+{
+    if (!current_ || busy_) {
+        return DispatchResult::InactiveOrBusy;
+    }
+    busy_ = true;
+    auto& source = *lookup(*current_);
+    const auto result = apply(source, event, source.handle(event));
+    busy_ = false;
+    return result;
+}
+\end{verbatim}
+
+\begin{verbatim}
+// Complete a flat step using exit, transition action, then entry.
+DispatchResult apply(State<Id, Event>& source, const Event& event,
+                     const EventResult<Id>& reply) noexcept
+{
+    if (reply.outcome == Outcome::Unhandled) {
+        return DispatchResult::Unhandled;
+    }
+    if (reply.outcome == Outcome::Handled) {
+        return DispatchResult::Handled;
+    }
+    auto* target = reply.target ? lookup(*reply.target) : nullptr;
+    if (!target || reply.kind != TransitionKind::External ||
+        reply.entry != HistoryEntry::Initial) {
+        return DispatchResult::InvalidTransition;
+    }
+    source.on_exit();
+    source.on_transition(event, *reply.target);
+    target->on_entry();
+    current_ = *reply.target;
+    return DispatchResult::Transitioned;
+}
+\end{verbatim}
+
+\subsubsection{Camera application}
+
+The executable project is \texttt{camera\_flat}.
+
+\texttt{PreviewState} derives from the application's \texttt{CameraState}
+adapter, which logs \texttt{Show preview} on entry.
+The trace stores action IDs by value in a fixed-size array. The example
+converts the IDs to display text when it prints the trace. On \texttt{StartClip},
+the handler requests a transition to \texttt{Recording}.
+Its default reply leaves other events unhandled.
+
+\begin{verbatim}
+class PreviewState final : public CameraState {
+public:
+    // Configure the preview entry action.
+    explicit PreviewState(Trace& trace) noexcept
+        : CameraState(trace, Action::ShowPreview, Action::None)
+    {
+    }
+
+    PreviewState(const PreviewState&) = default;
+    PreviewState(PreviewState&&) = default;
+    PreviewState& operator=(const PreviewState&) = delete;
+    PreviewState& operator=(PreviewState&&) = delete;
+    ~PreviewState() override = default;
+
+    // Handle StartClip by targeting Recording.
+    Reply handle(const Event& event) noexcept override
+    {
+        return event == Event::StartClip ? Reply::go(Id::Recording) : Reply{};
+    }
+};
+\end{verbatim}
+
+In the flat model, \texttt{FlatRecordingState} owns the whole clip
+lifetime. Its entry and exit actions open and close the session. The
+normal frame action consumes the event without a transition. The
+following concrete class uses the application's \texttt{CameraState}
+adapter, whose lifecycle hooks log the device actions in this example.
+
+\begin{verbatim}
+class FlatRecordingState final : public CameraState {
+public:
+    // The flat recording state owns the whole encoder and file lifetime.
+    explicit FlatRecordingState(Trace& trace) noexcept
+        : CameraState(trace, Action::OpenClip, Action::CloseClip)
+    {
+    }
+
+    FlatRecordingState(const FlatRecordingState&) = default;
+    FlatRecordingState(FlatRecordingState&&) = default;
+    FlatRecordingState& operator=(const FlatRecordingState&) = delete;
+    FlatRecordingState& operator=(FlatRecordingState&&) = delete;
+    ~FlatRecordingState() override = default;
+
+    // Write a frame in place or finish the clip and return to preview.
+    Reply handle(const Event& event) noexcept override
+    {
+        if (event == Event::FrameReady) {
+            trace_.add(Action::WriteFrame);
+            return Reply::handled();
+        }
+        return event == Event::FinishClip ? Reply::go(Id::Previewing) : Reply{};
+    }
+};
+\end{verbatim}
+
+The application registers the two objects in ID order and
+starts the manager at \texttt{Previewing}.
+
+\begin{verbatim}
+Trace trace;
+PreviewState preview{trace};
+FlatRecordingState recording{trace};
+hsm::objects::FlatMachine<Id, Event, 2> machine{{&preview, &recording}};
+machine.start(Id::Previewing);
+\end{verbatim}
+
+\subsection{Hierarchical state machine without history}
+\label{sec:hierarchical-model}
+
+\subsubsection{Model}
+
+Figure~\ref{fig:cpp-simple-hsm-states} splits the clip into the
+composite \texttt{ClipSession} and its children \texttt{Recording} and
+\texttt{Paused}. The root \texttt{On} initially enters
+\texttt{Previewing}. Starting a clip enters \texttt{ClipSession}, then
+follows its default link to \texttt{Recording}. Pausing changes the
+active child, so the file and encoder stay open. The
+\texttt{FinishClip} transition belongs to \texttt{ClipSession} and
+is available from either child.
+
+\begin{figure}[H]
+\centering
+\HierarchicalCameraChart{}
+\caption{The simple hierarchy shares ClipSession between Recording and Paused. The FinishClip transition leaves the session from either child.}
+\label{fig:cpp-simple-hsm-states}
+\end{figure}
+
+\subsubsection{Library side}
+
+The same abstract class supplies state behavior. As shown in
+Figure~\ref{fig:cpp-hsm-library}, \texttt{Topology} supplies the
+parent and default-child links and validates the tree.
+\texttt{HierarchicalMachine} stores only the active leaf as its
+current configuration. From the leaf ID it can recover the entire
+active path.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.235mm,y=-0.235mm,>=stealth,every node/.style={inner sep=0pt}]
+\path[use as bounding box] (0,0) rectangle (600,205);
+\draw[fill=white,draw=black,rounded corners=2pt,line width=.45pt] (180,20) rectangle (420,70);
+\draw[fill=white,draw=black,rounded corners=2pt,line width=.45pt] (25,125) rectangle (238,179);
+\draw[fill=white,draw=black,rounded corners=2pt,line width=.45pt] (364,125) rectangle (576,179);
+\draw[->,line width=.55pt] (232,70) -- (135,125);
+\draw[->,line width=.55pt] (366,70) -- (468,125);
+\node[font=\ttfamily\small] at (300,45) {HierarchicalMachine};
+\node[font=\ttfamily\small] at (131.5,152) {Topology};
+\node[font=\ttfamily\small] at (470,152) {State registry};
+\node[font=\ttfamily\scriptsize] at (116,91) {parent and initial links};
+\node[font=\ttfamily\scriptsize] at (481,91) {handlers and hooks};
+\node[font=\ttfamily\scriptsize] at (134,195) {State relationships};
+\node[font=\ttfamily\scriptsize] at (467,195) {Application-owned objects};
+\end{tikzpicture}
+\caption{The hierarchical manager stores an active-leaf ID. It reads the model's topology and calls State objects through the registry.}
+\label{fig:cpp-hsm-library}
+\end{figure}
+
+The dispatcher offers the event to the leaf first. On an unhandled
+reply it follows the parent link. It passes the declaring source
+to the transition algorithm and retains the old leaf as the start
+of the exit path. Lifecycle actions run while dispatch is busy.
+The caller serializes access and can post follow-up events for
+later dispatch.
+
+\begin{verbatim}
+// Walk upward until a state consumes the event or requests a change.
+DispatchResult dispatch_path(const Event& event) noexcept
+{
+    for (auto source = leaf_; source; source = model_.parent(*source)) {
+        const auto reply = state(*source).handle(event);
+        switch (reply.outcome) {
+        case Outcome::Unhandled:
+            break;
+        case Outcome::Handled:
+            return DispatchResult::Handled;
+        case Outcome::Transition:
+            return transition(*source, event, reply);
+        }
+    }
+    return DispatchResult::Unhandled;
+}
+\end{verbatim}
+
+The transition algorithm computes the ancestor that remains
+active, called the boundary. It walks from the old leaf toward that
+boundary for the exits. To enter the new path, it collects IDs from
+the destination leaf upward and calls their entry hooks in reverse
+order. The transition action of the declaring state runs between
+these two walks. For \texttt{Pause}, the boundary is
+\texttt{ClipSession}. For \texttt{FinishClip} handled by
+\texttt{ClipSession}, the boundary is \texttt{On}.
+
+\begin{verbatim}
+// Exit descendants from the old leaf up to the retained boundary.
+void exit_path(std::optional<Id> boundary) noexcept
+{
+    for (auto id = leaf_; id != boundary; id = model_.parent(*id)) {
+        state(*id).on_exit();
+    }
+}
+
+// Enter descendants from the boundary down to the resolved leaf.
+void enter_path(Id next, std::optional<Id> boundary) noexcept
+{
+    std::array<Id, N> path;
+    std::size_t count = 0;
+    for (std::optional<Id> id = next; id != boundary; id = model_.parent(*id)) {
+        path[count++] = *id;
+    }
+    while (count != 0) {
+        state(path[--count]).on_entry();
+    }
+    leaf_ = next;
+}
+\end{verbatim}
+
+\subsubsection{Camera application}
+
+The executable project is \texttt{camera\_hierarchical}.
+
+\texttt{RecordingState} handles frames and \texttt{Pause}.
+Its unhandled result lets a session-level event reach
+\texttt{ClipSessionState}. The composite owns the file and encoder
+actions, so its exit hook closes them even when the child is
+\texttt{Paused}.
+
+\begin{verbatim}
+class ClipSessionState final : public CameraState {
+public:
+    // Centralize the file and encoder lifetimes on the composite state.
+    explicit ClipSessionState(Trace& trace) noexcept
+        : CameraState(trace, Action::OpenClip, Action::CloseClip)
+    {
+    }
+
+    ClipSessionState(const ClipSessionState&) = default;
+    ClipSessionState(ClipSessionState&&) = default;
+    ClipSessionState& operator=(const ClipSessionState&) = delete;
+    ClipSessionState& operator=(ClipSessionState&&) = delete;
+    ~ClipSessionState() override = default;
+
+    // FinishClip is available to all children of the session.
+    Reply handle(const Event& event) noexcept override
+    {
+        return event == Event::FinishClip ? Reply::go(Id::Previewing) : Reply{};
+    }
+
+    // Record the transition action after closing the session.
+    void on_transition(const Event& event, Id) noexcept override
+    {
+        if (event == Event::FinishClip) {
+            trace_.add(Action::FinishClip);
+        }
+    }
+};
+\end{verbatim}
+
+The model and registry use the same ID order. The first entry
+below gives \texttt{Previewing} an enclosing state and no initial
+child. The fourth gives \texttt{ClipSession} both a parent and
+an initial child. This construction takes a \texttt{Topology}
+and uses ordinary entry throughout.
+
+\begin{verbatim}
+const hsm::Topology model{std::array{
+    Node{Id::On, std::nullopt},          // Previewing
+    Node{Id::ClipSession, std::nullopt}, // Recording
+    Node{Id::ClipSession, std::nullopt}, // Paused
+    Node{Id::On, Id::Recording},       // ClipSession
+    Node{std::nullopt, Id::Previewing}  // On
+}};
+hsm::objects::HierarchicalMachine<Id, Event, 5> machine{
+    model, {&preview, &recording, &paused, &clip, &on}
+};
+machine.start();
+\end{verbatim}
+
+\subsection{Hierarchical state machine with history}
+\label{sec:hierarchical-history-model}
+
+\subsubsection{Model}
+
+The powered camera in Figure~\ref{fig:cpp-history-hsm-states}
+adds \texttt{Root} and a sibling \texttt{Off} outside \texttt{On}.
+\texttt{Root} enters \texttt{Off} initially. \texttt{PowerOff}
+belongs to \texttt{On}, so powering down from \texttt{Paused}
+exits \texttt{Paused}, \texttt{ClipSession}, and \texttt{On}.
+The history store remembers the branch that was active during
+that exit \cite{harel1987}.
+
+\begin{figure}[H]
+\centering
+\CameraHistoryChart{}
+\caption{The powered camera can enter On normally, through shallow history H, or through deep history H*. PowerOff leaves On from any active descendant and records the outgoing branch.}
+\label{fig:cpp-history-hsm-states}
+\end{figure}
+
+Table~\ref{tab:cpp-history-results} shows three ways to return
+after that sequence. A shallow connector restores the remembered
+immediate child, then follows the default child of that composite.
+Deep history follows the remembered children as far down the path
+as they are available. The first history entry uses the ordinary
+initial path if the camera has yet to leave \texttt{On}.
+
+\begin{table}[htbp]
+\centering
+\caption{Returning to On after an exit from ClipSession and its active child Paused.}
+\label{tab:cpp-history-results}
+\begin{tabular}{@{}p{.28\linewidth}p{.35\linewidth}p{.29\linewidth}@{}}
+\hline
+Event & Entry choice & Active leaf \\
+\hline
+\texttt{PowerOn} & Follow initial children from \texttt{On}. & \texttt{Previewing} \\
+\texttt{ResumeShallow} & Restore \texttt{ClipSession}, then use its initial child. & \texttt{Recording} \\
+\texttt{ResumeDeep} & Restore both remembered child links. & \texttt{Paused} \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsubsection{Library side}
+
+The same manager can bind to a \texttt{History<Id, N>} helper.
+Each machine has its own history helper. It takes its topology from
+that helper, so the history records and dispatcher refer to the same tree. After validating a transition,
+the manager records the composites that will be exited. It then
+resolves the target as either an ordinary initial entry or a history
+entry before it builds the entry path. The helper stores one
+remembered child per composite.
+
+\begin{verbatim}
+// Reuse the history helper's model so the two tables cannot disagree.
+HierarchicalMachine(History<Id, N>& history, Registry states) noexcept
+    : HierarchicalMachine(history.topology(), states)
+{
+    history_ = &history;
+}
+\end{verbatim}
+
+\begin{verbatim}
+// Remember exited composites, then choose the actual destination leaf.
+std::optional<Id> resolve_entry(Id target, std::optional<Id> boundary,
+                                HistoryEntry entry) noexcept
+{
+    if (history_ && !history_->record_exits(*leaf_, boundary)) {
+        return std::nullopt;
+    }
+    return entry == HistoryEntry::Initial
+        ? model_.initial_leaf(target)
+        : history_->resolve(target, entry);
+}
+\end{verbatim}
+
+\subsubsection{Camera application}
+
+The executable project is \texttt{camera\_hierarchical\_history}.
+
+\texttt{OffState} selects the entry policy. The three events all
+target \texttt{On}. The chosen policy determines whether the manager
+uses defaults, shallow history, or deep history. The application
+supplies the same registry of behavior objects and passes its history
+helper to the manager.
+
+\begin{verbatim}
+class OffState final : public hsm::objects::State<Id, Event> {
+public:
+    OffState() = default;
+    OffState(const OffState&) = default;
+    OffState(OffState&&) = default;
+    OffState& operator=(const OffState&) = default;
+    OffState& operator=(OffState&&) = default;
+    ~OffState() override = default;
+
+    // Choose ordinary, shallow-history, or deep-history entry into On.
+    Reply handle(const Event& event) noexcept override
+    {
+        using hsm::HistoryEntry;
+        using hsm::objects::TransitionKind;
+        switch (event) {
+        case Event::PowerOn:
+            return Reply::go(Id::On);
+        case Event::ResumeShallow:
+            return Reply::go(Id::On, TransitionKind::External, HistoryEntry::Shallow);
+        case Event::ResumeDeep:
+            return Reply::go(Id::On, TransitionKind::External, HistoryEntry::Deep);
+        default:
+            return {};
+        }
+    }
+};
+\end{verbatim}
+
+\begin{verbatim}
+hsm::History history{std::array{
+    Node{Id::On, std::nullopt},          // Previewing
+    Node{Id::ClipSession, std::nullopt}, // Recording
+    Node{Id::ClipSession, std::nullopt}, // Paused
+    Node{Id::On, Id::Recording},       // ClipSession
+    Node{Id::Root, Id::Previewing},    // On
+    Node{Id::Root, std::nullopt},        // Off
+    Node{std::nullopt, Id::Off}         // Root
+}};
+hsm::objects::HierarchicalMachine<Id, Event, 7> machine{
+    history, {&preview, &recording, &paused, &clip, &on, &off, &root}
+};
+machine.start();
+\end{verbatim}
+
+Restoring \texttt{Paused} runs the entry hooks for \texttt{On},
+\texttt{ClipSession}, and \texttt{Paused}. In this simulated camera the
+session reopens its resources, and the paused leaf displays its
+indicator. The history store contains state IDs. Reopening the encoder
+and file belongs to the application. Section~\ref{sec:history-entry}
+describes the history algorithm and its extension to orthogonal
+regions.
+
+\section{Computing exit and entry paths}
+
+State entry and exit require a transition boundary, the ancestor that
+remains active. The prototype defines two kinds of transition.
+
+\begin{description}
+\item[External transition.]
+Use the deepest common \emph{proper} ancestor of the declaring source
+and the declared target. A proper ancestor excludes the state itself.
+An external self-transition therefore uses the source's parent as its
+boundary and exits and re-enters the source. When a compound state
+declares an external transition to one of its descendants, that compound
+state is also exited and re-entered.
+\item[Local transition.]
+For a compound source with a target strictly inside that source, use
+the source itself as the boundary. Its active descendants are exited and
+the target path is entered while the source remains active.
+\end{description}
+
+SCXML provides a related treatment of transition domains and distinguishes
+the case of a transition internal to a compound state in its execution
+algorithm \cite{w3c2015}. The rules here specify the single-leaf prototype,
+whose scope is exclusive substates, initial children and serial dispatch.
+
+The manager executes a selected transition in this order.
+
+\begin{enumerate}
+\item Validate the target and transition kind. Determine the boundary
+      from the declaring source, the declared target and the kind.
+\item Starting at the active leaf, run exits up to the boundary,
+      excluding the boundary.
+\item Run the transition action, if present.
+\item Collect the target-to-boundary chain, excluding the boundary.
+      Reverse it and run entry actions from the highest state down to
+      the declared target.
+\item If the target is composite, follow its initial-child links and
+      enter each state along that path. Record the resulting active leaf.
+\end{enumerate}
+
+For example, \texttt{TurnOff} bubbles from \texttt{Capturing} to
+\texttt{On}, which selects \texttt{Off}. The boundary is \texttt{Device}.
+The manager exits \texttt{Capturing} and \texttt{On}, then enters
+\texttt{Off}. If \texttt{Idle} was active, the same edge exits
+\texttt{Idle} and \texttt{On}. This is why a transition declared by a
+parent still needs the actual active leaf when it runs.
+
+For \texttt{Stop}, \texttt{Capturing} selects \texttt{Idle}. The common
+proper ancestor is \texttt{On}. The manager exits \texttt{Capturing} and
+enters \texttt{Idle}, leaving the device powered on. Conversely,
+\texttt{TurnOn} targets \texttt{On} from \texttt{Off}. After entering
+\texttt{On}, the manager follows its initial-child link to \texttt{Idle}.
+
+With constant-time parent lookup, finding the transition boundary
+and traversing the entry and exit paths take $O(h)$ time, where $h$
+is the maximum hierarchy depth. A dispatcher that invokes one handler
+per level makes at most $O(h)$ calls. The recorder listing scans all
+$R$ rules at each visited level, so rule selection takes $O(hR)$
+time in the worst case. Its fixed entry buffer has one slot per
+state and uses at most $h+1$ slots in a step. These bounds exclude
+application actions.
+
+\section{Composing an existing flat state machine}
+
+An existing flat machine can implement the behavior inside a composite
+state. In the example, \texttt{On} can own a flat machine with
+\texttt{Idle} and \texttt{Capturing} as its states. Entering \texttt{On}
+powers up the device and starts the child machine in \texttt{Idle}.
+Dispatch gives the child the first opportunity to handle events.
+When it leaves \texttt{TurnOff} unhandled, \texttt{On} requests the
+outer transition. Exiting \texttt{On} stops the child before powering down.
+
+This composition works when the child owns its local transitions and the
+outer machine starts or stops it as a unit. If a transition must enter a
+specific state inside another composite, the manager can use a shared
+hierarchy to compute both sides of that transition.
+
+\section{Design of a reusable HSM library}
+
+A reusable library can implement the state-machine execution rules once.
+The application supplies the state hierarchy, the events it understands,
+and the operations performed in response. For example, the camera
+application can specify how to open a clip and when to report an encoder
+fault. The library determines which state gets the event and the order
+in which states are exited and entered.
+
+\subsection{Common types and classes}
+
+Table~\ref{tab:library-ownership} assigns each main component to
+the library or to the application. The object-based implementation in
+Section~\ref{sec:object-dispatch} supplies the concrete flat and
+hierarchical managers, their abstract state interface, and the
+hierarchy model. Their type parameters let these managers work with
+application event and state types. The companion headers supply
+orthogonal coordination and history.
+
+\begin{table}[htbp]
+\centering
+\caption{Responsibilities of the HSM library and its applications.}
+\label{tab:library-ownership}
+\begin{tabular}{@{}p{.26\linewidth}p{.19\linewidth}p{.47\linewidth}@{}}
+\hline
+Component & Defined by & Responsibility \\
+\hline
+\texttt{FlatMachine}, \texttt{HierarchicalMachine} & Library classes &
+  Start, dispatch, and stop the machine. Track the active state or leaf
+  and run lifecycle actions. \\
+\texttt{Topology} & Library class &
+  Validate parent and initial-child links and resolve boundaries. \\
+\texttt{State}, \texttt{EventResult} & Library interface and value type &
+  Expose a state's handlers and report the outcome of event processing. \\
+\texttt{Outcome}, \texttt{TransitionKind} & Library enum types &
+  Define the outcomes of dispatch and the supported transition kinds. \\
+\texttt{StateId}, \texttt{Event}, \texttt{Context} & Application types &
+  Name the states, represent event data, and hold application resources. \\
+Handlers and actions & Application functions &
+  Consume events, select targets, and perform domain operations. \\
+\hline
+\end{tabular}
+\end{table}
+
+The listing below sketches a callback-based alternative to the
+object interface in Section~\ref{sec:object-dispatch}. Its
+\texttt{StateSpec} descriptor stores state links and function
+pointers. A table-driven dispatcher can use this representation
+to perform equivalent transition selection and lifecycle steps.
+
+\begin{verbatim}
+#include <optional>
+
+enum class Outcome { Unhandled, Handled, Transition };
+enum class TransitionKind { External, Local };
+
+template<class StateId, class Event, class Context>
+struct EventResult {
+    EventResult() = default;
+    EventResult(const EventResult&) = default;
+    EventResult(EventResult&&) = default;
+    EventResult& operator=(const EventResult&) = default;
+    EventResult& operator=(EventResult&&) = default;
+    ~EventResult() = default;
+
+    Outcome outcome = Outcome::Unhandled;
+    std::optional<StateId> target;
+    TransitionKind kind = TransitionKind::External;
+    void (*transition_action)(Context&, const Event&) = nullptr;
+};
+
+template<class StateId, class Event, class Context>
+struct StateSpec {
+    StateSpec() = default;
+    StateSpec(const StateSpec&) = default;
+    StateSpec(StateSpec&&) = default;
+    StateSpec& operator=(const StateSpec&) = default;
+    StateSpec& operator=(StateSpec&&) = default;
+    ~StateSpec() = default;
+
+    using Result = EventResult<StateId, Event, Context>;
+    using Handler = Result (*)(Context&, const Event&);
+    using LifecycleAction = void (*)(Context&);
+
+    StateId id;
+    std::optional<StateId> parent;
+    std::optional<StateId> initial_child;
+    Handler on_event = nullptr;
+    LifecycleAction on_entry = nullptr;
+    LifecycleAction on_exit = nullptr;
+};
+\end{verbatim}
+
+The engine treats a missing event handler as \texttt{Unhandled}.
+\texttt{Handled} consumes the event with the current active path.
+\texttt{Transition} carries a registered target and can carry an
+action to run between the exit and entry phases. The engine retains
+both the declaring source and the active leaf while executing that
+transition. Missing entry and exit callbacks require no action.
+Section~\ref{sec:camera-clip} uses a camera rule table with the
+shared object-based dispatcher.
+
+\subsection{What an application implements}
+
+\begin{enumerate}
+\item Define the state identifiers, event representation, and application
+      context. For the camera recorder, the context can hold the encoder
+      and clip writer. Events can be enum values for signals such as
+      \texttt{PauseRequested}, or typed values with payloads when
+      \texttt{FrameReady} needs to carry a frame reference.
+\item Declare the states and their relationships. The camera registers
+      \texttt{Preparing}, \texttt{Recording}, and \texttt{Paused} under
+      \texttt{ClipSession}, with \texttt{Preparing} as its initial child.
+      Transition rules can be supplied as a table or expressed in handlers.
+\item Implement the behaviors that require application knowledge.
+      \texttt{ClipSession} opens and closes the output, \texttt{Recording}
+      writes frames, and the parent selects \texttt{CameraFault} when it
+      handles \texttt{EncoderFault}. The application also delivers
+      events from the camera, encoder, or user interface to the machine.
+\end{enumerate}
+
+\subsection{Validation, lifetime, and dispatch}
+
+A model can be shared by several machines. Each machine keeps its own
+active leaf and uses its own application context. The model and context
+must outlive any machine that holds references to them. Before startup,
+validate uniqueness of state identifiers, a single root, parent links
+that reach the root without cycles, and an initial child that belongs
+directly to each composite. Validate static transition targets with
+the model. For targets produced by handlers, verify membership and
+transition-kind constraints before running exit actions.
+
+Calls to dispatch and lifecycle functions require serialization by
+the caller. An application that receives events on several threads
+can marshal them through a single dispatcher or an event queue. If an action generates a new event, the
+dispatcher processes it after the current transition completes. The
+camera recorder in Section~\ref{sec:camera-clip} keeps the state table,
+event types, and camera operations in the application. The reusable engine
+provides the dispatch loop and transition algorithm.
+
+\subsection{Library and application file layout}
+
+Table~\ref{tab:library-files} lists the C++17 headers and build files.
+The header-only library exposes the \texttt{hsm::hsm} CMake target.
+Linking that target makes the public headers and the C++17 requirement
+available to the application.
+
+\begin{table}[htbp]
+\centering
+\caption{Library headers and CMake build files.}
+\label{tab:library-files}
+\begin{tabular}{@{}p{.43\linewidth}p{.51\linewidth}@{}}
+\hline
+File & Contents \\
+\hline
+\path{code/lib/hsm/object_machine.hpp} &
+  The abstract state interface, event results, and the flat and
+  hierarchical managers. \\
+\path{code/lib/hsm/topology.hpp} &
+  Validates the topology and provides parent, initial-child, and
+  transition-boundary operations. \\
+\path{code/lib/hsm/history.hpp} &
+Records the exited branch of exclusive composites and resolves
+ordinary, shallow, and deep entry. \\
+\path{code/lib/hsm/orthogonal_product.hpp} &
+Coordinates event selection and transition execution across the
+regions of an AND composite. \\
+\path{code/lib/CMakeLists.txt} &
+Declares the library target and its public headers. \\
+\path{code/CMakeLists.txt}\newline \path{code/CMakePresets.json} &
+Configure the library and examples and generate the Visual Studio 2019 solution through CMake. \\
+\hline
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:camera-application-files} shows the corresponding
+layout for the camera recorder. The application configures the
+engine through the public headers. The camera and encoder services
+are application dependencies.
+
+\begin{table}[htbp]
+\centering
+\caption{Example files in the camera recorder application.}
+\label{tab:camera-application-files}
+\begin{tabular}{@{}p{.43\linewidth}p{.51\linewidth}@{}}
+\hline
+File & Contents \\
+\hline
+\texttt{src/camera\_events.hpp} & Defines camera events and payloads, such as \texttt{StartClip}, \texttt{FrameReady}, and \texttt{EncoderFault}. \\
+\texttt{src/camera\_context.hpp}\newline \texttt{src/camera\_context.cpp} & Holds the camera, encoder, and clip writer. Implements camera-specific operations such as opening a clip, writing frames, and finalizing the file. \\
+\texttt{src/camera\_model.hpp}\newline \texttt{src/camera\_model.cpp} & Defines the camera state identifiers, hierarchy, initial children, and transition rules. Binds state handlers and lifecycle callbacks to the camera context. \\
+\texttt{src/main.cpp} & Creates the model, context, and machine. Passes camera and operator events to the machine through a single dispatcher and shuts it down when the application exits. \\
+\texttt{CMakeLists.txt} in each example directory &
+Builds one executable and registers it with CTest.
+Each example defines its own namespace and links the \texttt{hsm::hsm} target. \\
+\path{code/examples/camera_flat/camera_flat.cpp} & Uses \texttt{FlatMachine} to preview and record. \\
+\path{code/examples/camera_hierarchical/camera_hierarchical.cpp} & Uses \texttt{HierarchicalMachine} for recording and pause within a clip session. \\
+\path{code/examples/camera_hierarchical_history/camera_hierarchical_history.cpp} & Adds ordinary, shallow-history, and deep-history entry to the camera hierarchy. \\
+\path{code/examples/camera_clip/camera_clip.cpp} &
+Runs \texttt{HierarchicalMachine} with a camera rule table and simulated actions. \\
+\path{code/examples/camera_history/camera_history.cpp} &
+Exercises \texttt{History} and uses \texttt{OrthogonalProduct} to restore both regions. \\
+\path{code/examples/camera_hierarchical_product/camera_hierarchical_product.cpp} &
+Places an \texttt{OrthogonalProduct} inside a state managed by \texttt{HierarchicalMachine}. \\
+\path{code/examples/camera_product/camera_product.cpp} &
+Runs the capture and storage regions with \texttt{OrthogonalProduct}. \\
+\texttt{tests/camera\_model\_tests.cpp} & Checks camera behavior with simulated services. Covers pause and resume, normal clip completion, and encoder-fault cleanup. \\
+\hline
+\end{tabular}
+\end{table}
+
+Each example directory contains its own classes. Small classes use
+\texttt{.hpp} files. Longer implementations such as the trace recorder
+and \texttt{ClipState} use a header and a corresponding \texttt{.cpp} file.
+The example's main source assembles the model and runs the scenario.
+
+\section{Orthogonal products of regions}
+\label{sec:orthogonal-product}
+
+Harel's AND decomposition makes all regions of a composite active
+together \cite{harel1987}. With region state sets $S_1,\ldots,S_k$,
+the product is $S_1 \times \cdots \times S_k$. A configuration
+is a tuple with one active leaf per region. The Cartesian product
+describes the possible combinations. The actual reachable combinations
+depend on the initial tuple, transition rules, and guards.
+
+\subsection{Execution contract}
+
+The reusable header \path{code/lib/hsm/orthogonal_product.hpp}
+implements one AND composite. It stores a tuple of enum state IDs.
+Each region supplies an initial leaf, an event selector, and optional
+exit, effect, and entry callbacks. To plug in a hierarchical region,
+its selector resolves the event using its own hierarchy and returns
+the declaring source, declared target, resolved target leaf, and
+transition kind. Its lifecycle callbacks then execute the local exit
+and entry paths. A null transition pointer in a lifecycle callback
+indicates that the entire composite is being started or stopped.
+
+\begin{enumerate}
+\item Copy the active tuple. Ask every selector to evaluate the same
+      event against this snapshot. Selectors inspect the model and
+      context without side effects.
+\item Execute exits for transitioning regions in reverse declaration
+      order. Execute the effects of all participating regions in
+      declaration order. A consumed event can have an effect without
+      requesting a transition.
+\item Publish the complete next tuple. Run entries for the transitioning
+      regions in declaration order. The step is complete before the
+      dispatcher accepts another event.
+\end{enumerate}
+
+\texttt{start()} enters every initial leaf. \texttt{stop()} exits the
+active regions, and the application calls it before destroying the
+context if shutdown actions are needed. The product protects against
+reentrant calls during callbacks. Dispatch is single-threaded, and
+callbacks have a \texttt{noexcept} contract. Applications can queue
+follow-up events for later dispatch. This module coordinates transitions
+within each region. An outer HSM supplies the transitions that enter or
+exit the whole AND composite by calling \texttt{start()} or
+\texttt{stop()}. Each region remains responsible for validating its own
+state and transition definitions.
+
+\subsection{Camera capture and storage}
+\label{sec:camera-product}
+
+The example in \path{code/examples/camera_product/camera_product.cpp} combines
+a capture region and a storage region. The recorder can preview with
+storage missing, but starting a clip requires storage to be ready.
+Removing storage during recording moves both regions during one
+dispatch. Table~\ref{tab:camera-product} shows the resulting configurations.
+
+\begin{table}[htbp]
+\centering
+\caption{Example configurations of the camera's capture and storage regions.}
+\label{tab:camera-product}
+\begin{tabular}{@{}p{.27\linewidth}p{.34\linewidth}p{.31\linewidth}@{}}
+\hline
+Operation or event & Active capture leaf & Active storage leaf \\
+\hline
+Composite starts & \texttt{Previewing} & \texttt{Missing} \\
+\texttt{MediumInserted} & \texttt{Previewing} & \texttt{Ready} \\
+\texttt{StartClip} & \texttt{Recording} & \texttt{Ready} \\
+\texttt{FrameReady} & \texttt{Recording} & \texttt{Ready} \\
+\texttt{MediumRemoved} & \texttt{Previewing} & \texttt{Missing} \\
+\texttt{ClipInterrupted} & \texttt{Previewing} & \texttt{Missing} \\
+\texttt{StorageUnavailable} & \texttt{Previewing} & \texttt{Missing} \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{verbatim}
+// Compose the two regions and start them as one AND state.
+using CameraProduct =
+    hsm::OrthogonalProduct<Event, CameraContext, Capture, Storage>;
+
+CameraProduct product{
+    context,
+    {Capture::Previewing, select_capture, exit_capture,
+     capture_effect, enter_capture},
+    {Storage::Missing, select_storage, nullptr, storage_effect, enter_storage}
+};
+product.start();
+\end{verbatim}
+
+The camera example uses flat regions to make the product step visible.
+A hierarchical capture region can use the same product class with
+its leaf IDs and local transition planner. Each region must provide a
+selector that plans a transition separately from executing it.
+
+During \texttt{MediumRemoved}, capture posts \texttt{ClipInterrupted}
+and storage posts \texttt{StorageUnavailable}. The dispatcher commits
+\texttt{(Previewing, Missing)} and completes all entry actions.
+The application then takes the events from its FIFO in the order
+posted and offers each to both regions. Storage flags the interrupted
+clip for recovery. Capture disables the recording control and keeps
+preview active. Both follow-ups are targetless.
+
+The example uses a fixed-capacity FIFO and a limit on follow-ups
+per external event. Overflow or an exhausted limit reports dispatch
+failure after any completed steps. The FIFO and its failure policy
+belong to the application. The product engine defines one event step.
+
+\subsection{An orthogonal product inside a hierarchy}
+\label{sec:nested-product}
+
+The example in
+\path{code/examples/camera_hierarchical_product/camera_hierarchical_product.cpp}
+puts a capture and storage product inside the \texttt{Live} state.
+The outer manager starts in \texttt{Off}. On \texttt{PowerOn},
+it enters \texttt{Powered} and its initial child \texttt{Live}.
+The outer manager tracks one leaf. While that leaf is \texttt{Live},
+the product tracks one active leaf per region.
+
+\begin{figure}[H]
+\centering
+\HierarchicalProductChart{}
+\caption{The Live state runs Capture and Storage together. Powered handles PowerOff from either child.}
+\label{fig:hierarchical-product}
+\end{figure}
+
+The adapter starts the product on entry and stops it on exit.
+It handles \texttt{Sleep} as an outer transition and offers the
+other events to the regions. If the product leaves an event unhandled,
+the outer dispatcher continues to the parent. This is how
+\texttt{PowerOff} reaches \texttt{Powered} while \texttt{Live}
+is active.
+
+\begin{verbatim}
+class LiveState final : public State {
+public:
+    // Associate the AND state with the application-owned product.
+    explicit LiveState(Product& product) noexcept : product_(product) {}
+
+    LiveState(const LiveState&) = default;
+    LiveState(LiveState&&) = default;
+    LiveState& operator=(const LiveState&) = delete;
+    LiveState& operator=(LiveState&&) = delete;
+    ~LiveState() override = default;
+
+    // Enter Live with both regions in their default states.
+    void on_entry() noexcept override { healthy_ = product_.start() && healthy_; }
+
+    // Stop both regions before the outer machine exits any ancestor.
+    void on_exit() noexcept override { healthy_ = product_.stop() && healthy_; }
+
+    // Leave Live on Sleep and offer other events to the active regions.
+    Reply handle(const Event& event) noexcept override
+    {
+        if (event == Event::Sleep) {
+            return Reply::go(Id::Standby);
+        }
+        const auto result = product_.dispatch(event);
+        healthy_ = healthy_ && result != hsm::DispatchResult::InactiveOrBusy;
+        return result == hsm::DispatchResult::Handled ? Reply::handled() : Reply{};
+    }
+
+    // Report whether the product stayed synchronized with the outer state.
+    bool healthy() const noexcept { return healthy_; }
+
+private:
+    Product& product_;
+    bool healthy_ = true;
+};
+\end{verbatim}
+
+Inserting storage and starting a clip reach
+\texttt{(Recording, Ready)}. Removing the medium returns both
+regions to \texttt{(Previewing, Missing)} in one dispatch.
+\texttt{Sleep} exits the product and enters \texttt{Standby}.
+\texttt{Wake} re-enters \texttt{Live} with both defaults while
+\texttt{Powered} remains active. On power-off, the example checks
+that both region exits run before the power-down action.
+
+
+\section{History entry}
+\label{sec:history-entry}
+
+Harel uses an $H$ connector to re-enter the child visited on the last
+visit to a composite. The $H^{*}$ connector extends this choice down
+the hierarchy \cite[Section~2]{harel1987}. With no saved history the
+machine follows the default entry, or a fallback associated with the
+history connector. These connectors resolve to a target during
+dispatch. The machine spends its time in the resulting states.
+
+\subsection{Shallow and deep history in an exclusive hierarchy}
+
+The C++17 helper in \path{code/lib/hsm/history.hpp} stores one
+remembered immediate child per composite. It owns a copy of a
+validated parent and initial-child table, indexed by dense enum
+identifiers. The manager calls \texttt{record\_exits()} with the old
+active leaf and the ancestor retained by the transition. This records
+children for every composite that is actually exited. If the retained
+ancestor is \texttt{Clip}, a move between two children of
+\texttt{Clip} leaves its history unchanged. A null retained ancestor
+records history for a full shutdown.
+
+\begin{table}[htbp]
+\centering
+\caption{Entry to On after leaving it while Clip contained the active leaf Paused.}
+\label{tab:camera-history}
+\begin{tabular}{@{}p{.28\linewidth}p{.38\linewidth}p{.26\linewidth}@{}}
+\hline
+Entry & Rule & Resulting leaf \\
+\hline
+Ordinary & Follow defaults starting at \texttt{On}. & \texttt{Preview} \\
+Shallow ($H$) & Restore \texttt{Clip}, then follow its default child. &
+  \texttt{Recording} \\
+Deep ($H^{*}$) & Follow remembered children through \texttt{Clip}. &
+  \texttt{Paused} \\
+No saved history & Use the configured fallback or the normal default path. &
+  \texttt{Preview} by default \\
+\hline
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:camera-history} shows the behavior exercised by
+\path{code/examples/camera_history/camera_history.cpp}. In deep mode, a missing
+remembered child ends the historical descent at that level. Normal
+defaults then determine the remaining path. The optional fallback
+target applies when the owner itself has no saved child. A transition
+that exits and re-enters the history owner can save its outgoing path
+before resolving the history target. Entry actions run on the
+resolved path just as they do for an ordinary entry.
+
+\begin{verbatim}
+// Save the outgoing path and resolve a later return to On.
+history.record_exits(Camera::Paused, Camera::Root);
+const auto shallow =
+    history.resolve(Camera::On, hsm::HistoryEntry::Shallow);
+const auto deep =
+    history.resolve(Camera::On, hsm::HistoryEntry::Deep);
+// shallow contains Recording; deep contains Paused.
+\end{verbatim}
+
+\texttt{clear()} erases the record at one composite or every record
+in its subtree. For example, a camera application can clear the
+\texttt{On} subtree after a device reset. History records the logical
+configuration. Application entry actions are responsible for restoring
+valid device resources when re-entering a state.
+
+\subsection{Restoring a configuration with orthogonal regions}
+\label{sec:product-history}
+
+A shallow history entry to an exclusive owner restores its immediate
+child. If that child is an AND composite, normal entry initializes
+every region. A deep history entry can restore the saved configuration
+of that composite, including one leaf per region. This distinction
+places the history decision on the enclosing composite and keeps the
+AND region entry rules explicit.
+
+On \texttt{stop()}, the orthogonal product saves its entire active
+tuple. To restore it as part of a deep return, the enclosing machine
+calls \texttt{start\_from\_history()}. With no saved tuple, this call
+enters all region defaults. Ordinary entry still uses \texttt{start()}.
+\texttt{clear\_history()} forgets the saved tuple. When resetting the
+whole model, the outer machine clears both its history records and
+the saved tuples of its orthogonal children.
+
+The runnable example in \path{code/examples/camera_history/camera_history.cpp}
+starts at \texttt{(Previewing, Missing)}. A medium insertion makes
+storage ready, and a begin event starts recording. After stopping,
+the application checks that \texttt{start\_from\_history()} restores
+\texttt{(Recording, Ready)}. A subsequent ordinary start restores
+\texttt{(Previewing, Missing)}.
+
+\section{Examples}
+
+Each example is a separate executable project with its own camera
+model and namespace. The first three projects introduce flat dispatch,
+hierarchical dispatch, and history in that order.
+
+\subsection{Flat camera}
+
+\path{code/examples/camera_flat/camera_flat.cpp} uses \texttt{FlatMachine}
+to move between preview and recording. The recording state owns the
+encoder and file lifetime. See Section~\ref{sec:flat-model}.
+
+\begin{figure}[H]
+\centering
+\FlatCameraChart{}
+\caption{Flat camera. StartClip enters Recording and FinishClip returns to Previewing. FrameReady writes a frame in place.}
+\label{fig:example-flat}
+\end{figure}
+
+\subsection{Hierarchical camera without history}
+
+\path{code/examples/camera_hierarchical/camera_hierarchical.cpp}
+puts recording and pause inside \texttt{ClipSession}. The parent handles
+clip completion from either child. See Section~\ref{sec:hierarchical-model}.
+
+\begin{figure}[H]
+\centering
+\HierarchicalCameraChart{}
+\caption{Camera hierarchy without history. ClipSession owns the file lifetime across Recording and Paused.}
+\label{fig:example-hierarchical}
+\end{figure}
+
+\subsection{Hierarchical camera with history}
+
+\path{code/examples/camera_hierarchical_history/camera_hierarchical_history.cpp}
+powers off from \texttt{Paused} and compares ordinary entry, shallow history,
+and deep history when entering \texttt{On} again.
+See Section~\ref{sec:hierarchical-history-model}.
+
+\begin{figure}[H]
+\centering
+\CameraHistoryChart{}
+\caption{Camera hierarchy with ordinary, shallow, and deep entry to On. After power-off from Paused, the entry choices lead to Previewing, Recording, and Paused, respectively.}
+\label{fig:example-hierarchical-history}
+\end{figure}
+
+\subsection{Camera clip recorder}
+\label{sec:camera-clip}
+
+This example develops the camera controller into a video clip recorder.
+The camera normally provides live preview in \texttt{Previewing}.
+When the operator requests a clip, the recorder enters
+\texttt{ClipSession}, opens the output file, and starts the encoder.
+Its initial child, \texttt{Preparing}, waits for \texttt{EncoderReady}.
+In \texttt{Recording}, the recorder encodes and writes incoming
+frames. The operator can pause and resume while keeping the file
+open and the encoder configured. If the encoder fails during
+preparation, recording, or a pause, the same rule on
+\texttt{ClipSession} closes the session and enters \texttt{CameraFault}.
+The preview remains available during a pause; only clip frame writes
+are suspended.
+Figure~\ref{fig:camera-recorder-states} shows the event-triggered transitions.
+Table~\ref{tab:camera-recorder-parents} gives the corresponding parent chains.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=0.235mm,y=-0.235mm,>=stealth,
+  every node/.style={inner sep=0pt,text=black},
+  transition/.style={->,draw=black,line width=.55pt}]
+\path[use as bounding box] (0,0) rectangle (600,335);
+\draw[rounded corners=1pt,fill=white,draw=black,dashed,line width=.45pt] (8,8) rectangle (592,326);
+\draw[rounded corners=2pt,fill=white,draw=black,line width=.75pt] (271,37) rectangle (574,308);
+\draw[rounded corners=2pt,fill=white,draw=black,line width=.5pt] (28,74) rectangle (158,114);
+\draw[rounded corners=2pt,fill=white,draw=black,line width=.5pt] (28,250) rectangle (158,290);
+\draw[rounded corners=2pt,fill=white,draw=black,line width=.5pt] (357,98) rectangle (494,132);
+\draw[rounded corners=2pt,fill=white,draw=black,line width=.5pt] (357,170) rectangle (494,204);
+\draw[rounded corners=2pt,fill=white,draw=black,line width=.5pt] (357,259) rectangle (494,293);
+\draw[transition] (93,55) -- (93,74);
+\draw[transition] (425,74) -- (425,98);
+\draw[transition] (158,84) -- (271,84);
+\draw[transition] (271,104) -- (158,104);
+\draw[transition] (425,132) -- (425,170);
+\draw[transition] (395,204) -- (395,259);
+\draw[transition] (447,259) -- (447,204);
+\draw[transition] (271,270) -- (158,270);
+\draw[transition] (93,250) -- (93,114);
+\fill[black] (93,55) circle[radius=.92mm];
+\fill[black] (425,74) circle[radius=.92mm];
+\node[anchor=west,font=\ttfamily\bfseries\small] at (20,23) {Recorder};
+\node[anchor=west,font=\ttfamily\bfseries\small] at (283,52) {ClipSession};
+\node[font=\ttfamily\small] at (93,94) {Previewing};
+\node[font=\ttfamily\small] at (93,270) {CameraFault};
+\node[font=\ttfamily\small] at (425.5,115) {Preparing};
+\node[font=\ttfamily\small] at (425.5,187) {Recording};
+\node[font=\ttfamily\small] at (425.5,276) {Paused};
+\node[font=\ttfamily\scriptsize] at (214.5,73) {StartClip};
+\node[font=\ttfamily\scriptsize] at (214.5,124) {FinishClip};
+\node[font=\ttfamily\scriptsize] at (483,152) {EncoderReady};
+\node[font=\ttfamily\scriptsize] at (342,231) {PauseRequested};
+\node[font=\ttfamily\scriptsize] at (510,231) {ResumeRequested};
+\node[font=\ttfamily\scriptsize] at (214.5,257) {EncoderFault};
+\node[font=\ttfamily\scriptsize] at (141,186) {ResetFault};
+\end{tikzpicture}
+\caption{Camera clip recorder state hierarchy and transitions. Initial nodes lead to Previewing and Preparing. FinishClip and EncoderFault are declared on ClipSession. FrameReady is handled in Recording and Paused without a state change.}
+\label{fig:camera-recorder-states}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Parent chains in the camera clip recorder state hierarchy.}
+\label{tab:camera-recorder-parents}
+\begin{tabular}{ll}
+\hline
+State & Parent chain \\
+\hline
+\texttt{Previewing} & \texttt{Previewing} $\to$ \texttt{Recorder} \\
+\texttt{ClipSession} & \texttt{ClipSession} $\to$ \texttt{Recorder} \\
+\texttt{Preparing} & \texttt{Preparing} $\to$ \texttt{ClipSession} \\
+\texttt{Recording} & \texttt{Recording} $\to$ \texttt{ClipSession} \\
+\texttt{Paused} & \texttt{Paused} $\to$ \texttt{ClipSession} \\
+\texttt{CameraFault} & \texttt{CameraFault} $\to$ \texttt{Recorder} \\
+\hline
+\end{tabular}
+\end{table}
+
+The following C++17 excerpts come from the
+\path{code/examples/camera_clip/} project. The application
+defines the camera states, events, parent links, and rules.
+The library's \texttt{HierarchicalMachine} owns the active leaf and
+executes the transitions. The excerpts combine model data from
+\texttt{types.hpp} and \texttt{clip\_model.hpp} with state callbacks
+from \texttt{clip\_state.cpp}. The declarations of the small rule and
+action types sit beside their tables here. The excerpts omit includes,
+the enclosing namespace, and the global \texttt{main()}.
+The program logs camera and file operations
+so it can run without connected hardware.
+
+The dense enum \texttt{StateId} indexes the state objects and the
+\texttt{Topology} links. The root's initial child is
+\texttt{Previewing}. Entering \texttt{ClipSession} follows its
+initial link to \texttt{Preparing}.
+
+\begin{verbatim}
+enum class StateId : std::size_t {
+    Recorder, Previewing, ClipSession, Preparing,
+    Recording, Paused, CameraFault, Count
+};
+
+enum class Event {
+    StartClip, EncoderReady, FrameReady, PauseRequested,
+    ResumeRequested, FinishClip, EncoderFault, ResetFault
+};
+
+using S = StateId;
+using E = Event;
+using Link = hsm::TopologyNode<S>;
+using Reply = hsm::objects::EventResult<S>;
+using Status = hsm::objects::DispatchResult;
+
+constexpr auto state_count = static_cast<std::size_t>(S::Count);
+using Machine = hsm::objects::HierarchicalMachine<S, E, state_count>;
+
+inline constexpr std::array links{
+    Link{std::nullopt, S::Previewing},      // Recorder
+    Link{S::Recorder, std::nullopt},       // Previewing
+    Link{S::Recorder, S::Preparing},       // ClipSession
+    Link{S::ClipSession, std::nullopt},    // Preparing
+    Link{S::ClipSession, std::nullopt},    // Recording
+    Link{S::ClipSession, std::nullopt},    // Paused
+    Link{S::Recorder, std::nullopt}        // CameraFault
+};
+\end{verbatim}
+
+The application table supplies the entry and exit actions for each
+state. For example, \texttt{ClipSession} opens and finalizes the clip
+file. A rule may select a target or consume an event in place.
+In \texttt{Paused}, the targetless \texttt{FrameReady} rule leaves the
+file open and skips writing that frame.
+
+\begin{verbatim}
+struct StateActions {
+    StateActions() = default;
+    StateActions(const StateActions&) = default;
+    StateActions(StateActions&&) = default;
+    StateActions& operator=(const StateActions&) = default;
+    StateActions& operator=(StateActions&&) = default;
+    ~StateActions() = default;
+
+    std::string_view entry = "";
+    std::string_view exit = "";
+};
+
+inline constexpr std::array state_actions{
+    StateActions{},
+    StateActions{"Show live preview"},
+    StateActions{"Open video file and start encoder",
+                 "Stop encoder and finalize video file"},
+    StateActions{"Wait for the encoder to become ready"},
+    StateActions{"Enable frame writes", "Suspend frame writes"},
+    StateActions{"Mark clip paused"},
+    StateActions{"Report camera recording fault"}
+};
+
+static_assert(links.size() == state_count);
+static_assert(state_actions.size() == state_count);
+
+struct Rule {
+    Rule() = default;
+    Rule(const Rule&) = default;
+    Rule(Rule&&) = default;
+    Rule& operator=(const Rule&) = default;
+    Rule& operator=(Rule&&) = default;
+    ~Rule() = default;
+
+    S source;
+    E event;
+    std::optional<S> target;
+    std::string_view action = "";
+};
+
+inline constexpr std::array rules{
+    Rule{S::Previewing, E::StartClip, S::ClipSession},
+    Rule{S::Preparing, E::EncoderReady, S::Recording},
+    Rule{S::Recording, E::FrameReady, std::nullopt,
+         "Encode and write video frame"},
+    Rule{S::Recording, E::PauseRequested, S::Paused},
+    Rule{S::Paused, E::FrameReady, std::nullopt},
+    Rule{S::Paused, E::ResumeRequested, S::Recording},
+    Rule{S::ClipSession, E::FinishClip, S::Previewing},
+    Rule{S::ClipSession, E::EncoderFault, S::CameraFault,
+         "Log clip interruption"},
+    Rule{S::CameraFault, E::ResetFault, S::Previewing}
+};
+\end{verbatim}
+
+Each \texttt{ClipState} implements the library's abstract
+\texttt{State} interface for one ID. The handler looks up a rule for
+that ID and event. Its default reply lets the library continue to
+the parent. The transition hook runs the rule's action between the
+library's exit and entry steps.
+
+\begin{verbatim}
+Reply ClipState::handle(const E& event) noexcept
+{
+    const auto* rule = find_rule(event);
+    if (!rule) {
+        return {};
+    }
+    if (rule->target) {
+        return Reply::go(*rule->target);
+    }
+    perform(rule->action);
+    return Reply::handled();
+}
+
+void ClipState::on_entry() noexcept
+{
+    perform(actions().entry);
+}
+
+void ClipState::on_exit() noexcept
+{
+    perform(actions().exit);
+}
+
+void ClipState::on_transition(const E& event, S) noexcept
+{
+    if (const auto* rule = find_rule(event)) {
+        perform(rule->action);
+    }
+}
+\end{verbatim}
+
+The private lookup stays within the current state's rules. With
+\texttt{Paused} active, \texttt{EncoderFault} reaches
+\texttt{ClipSession} through the library's parent traversal.
+The manager exits the session, calls its interruption action, and
+enters \texttt{CameraFault}.
+
+\begin{verbatim}
+const StateActions& ClipState::actions() const noexcept
+{
+    return state_actions[static_cast<std::size_t>(id_)];
+}
+
+const Rule* ClipState::find_rule(E event) const noexcept
+{
+    for (const auto& rule : rules) {
+        if (rule.source == id_ && rule.event == event) {
+            return &rule;
+        }
+    }
+    return nullptr;
+}
+
+void ClipState::perform(std::string_view action) noexcept
+{
+    if (!action.empty()) {
+        std::cout << action << '\n';
+    }
+}
+\end{verbatim}
+
+The scenario checks the dispatch result and active leaf after each
+event. The two frame events both return \texttt{Handled}. The
+recording state writes the first, and the paused state skips the second.
+
+\begin{verbatim}
+struct Step {
+    Step() = default;
+    Step(const Step&) = default;
+    Step(Step&&) = default;
+    Step& operator=(const Step&) = default;
+    Step& operator=(Step&&) = default;
+    ~Step() = default;
+
+    E event;
+    Status result;
+    S leaf;
+};
+
+constexpr std::array scenario{
+    Step{E::StartClip, Status::Transitioned, S::Preparing},
+    Step{E::EncoderReady, Status::Transitioned, S::Recording},
+    Step{E::FrameReady, Status::Handled, S::Recording},
+    Step{E::PauseRequested, Status::Transitioned, S::Paused},
+    Step{E::FrameReady, Status::Handled, S::Paused},
+    Step{E::EncoderFault, Status::Transitioned, S::CameraFault},
+    Step{E::ResetFault, Status::Transitioned, S::Previewing}
+};
+\end{verbatim}
+
+The application constructs one state object per ID and registers a
+pointer to each. \texttt{Topology} validates the model. The manager
+enters the initial path on \texttt{start()} and runs the remaining
+exit actions on \texttt{stop()}.
+
+\begin{verbatim}
+// Run the library manager through a clip, a pause, and fault recovery.
+int run()
+{
+    const hsm::Topology model{links};
+    std::array<ClipState, state_count> states{
+        ClipState{S::Recorder}, ClipState{S::Previewing}, ClipState{S::ClipSession},
+        ClipState{S::Preparing}, ClipState{S::Recording}, ClipState{S::Paused},
+        ClipState{S::CameraFault}
+    };
+    Machine::Registry registry{};
+    for (std::size_t i = 0; i < states.size(); ++i) {
+        registry[i] = &states[i];
+    }
+    Machine machine{model, registry};
+
+    if (!machine.start()) {
+        return 1;
+    }
+    for (const auto& step : scenario) {
+        if (machine.dispatch(step.event) != step.result ||
+            machine.active_leaf() != step.leaf) {
+            machine.stop();
+            return 1;
+        }
+    }
+    return machine.stop() ? 0 : 1;
+}
+\end{verbatim}
+
+The resulting trace shows the order of operations.
+
+\begin{verbatim}
+Show live preview
+Open video file and start encoder
+Wait for the encoder to become ready
+Enable frame writes
+Encode and write video frame
+Suspend frame writes
+Mark clip paused
+Stop encoder and finalize video file
+Log clip interruption
+Report camera recording fault
+Show live preview
+\end{verbatim}
+
+Moving from \texttt{Recording} to \texttt{Paused} runs the leaf exit
+and entry actions while \texttt{ClipSession} stays active.
+An \texttt{EncoderFault} during the pause exits \texttt{Paused}
+and then \texttt{ClipSession}. The exit action closes the encoder
+and finalizes the file before the recorder enters \texttt{CameraFault}.
+A normal \texttt{FinishClip} also exits the session, then returns
+directly to \texttt{Previewing}.
+
+\subsection{Orthogonal capture and storage}
+
+\path{code/examples/camera_product/camera_product.cpp} runs two regions in
+an \texttt{OrthogonalProduct}. Removing storage while recording changes
+both regions in one dispatch and queues follow-up broadcasts.
+See Section~\ref{sec:camera-product}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=.235mm,y=-.235mm,>=stealth]
+\path[use as bounding box] (0,0) rectangle (600,242);
+\draw[rounded corners=3pt] (5,5) rectangle (595,236);
+\draw[dashed,rounded corners=2pt] (17,38) rectangle (292,224);
+\draw[dashed,rounded corners=2pt] (308,38) rectangle (583,224);
+\draw[rounded corners=3pt] (101,85) rectangle (216,119);
+\draw[rounded corners=3pt] (101,177) rectangle (216,211);
+\draw[rounded corners=3pt] (395,85) rectangle (510,119);
+\draw[rounded corners=3pt] (395,177) rectangle (510,211);
+\fill (158,68) circle[radius=.92mm];
+\fill (452,68) circle[radius=.92mm];
+\draw[->] (158,68) -- (158,85);
+\draw[->] (452,68) -- (452,85);
+\draw[->] (154,119) -- (154,177);
+\draw[->] (183,177) -- (183,119);
+\draw[->] (441,119) -- (441,177);
+\draw[->] (473,177) -- (473,119);
+\node[anchor=west,font=\bfseries] at (17,21) {Capture and storage (AND)};
+\node[anchor=west,font=\bfseries] at (27,52) {Capture};
+\node[anchor=west,font=\bfseries] at (318,52) {Storage};
+\node[font=\ttfamily] at (158,102) {Previewing};
+\node[font=\ttfamily] at (158,194) {Recording};
+\node[font=\ttfamily] at (452,102) {Missing};
+\node[font=\ttfamily] at (452,194) {Ready};
+\node[font=\ttfamily\scriptsize] at (85,143) {StartClip};
+\node[anchor=west,font=\ttfamily\scriptsize] at (191,148) {MediumRemoved};
+\node[font=\ttfamily\scriptsize] at (381,148) {MediumInserted};
+\node[font=\ttfamily\scriptsize] at (85,157) {[Storage ready]};
+\node[anchor=west,font=\ttfamily\scriptsize] at (481,148) {MediumRemoved};
+\end{tikzpicture}
+\caption{Standalone orthogonal product. MediumRemoved returns both regions to their defaults in the same dispatch. FrameReady is handled in Recording without a transition.}
+\label{fig:example-product}
+\end{figure}
+
+\subsection{Hierarchical camera with an orthogonal product}
+
+\path{code/examples/camera_hierarchical_product/camera_hierarchical_product.cpp}
+starts and stops the capture and storage product through the entry and exit
+hooks of \texttt{Live}. The outer hierarchy handles standby and power.
+Every entry to \texttt{Live} initializes both regions.
+See Section~\ref{sec:nested-product}.
+
+\begin{figure}[H]
+\centering
+\HierarchicalProductChart{}
+\caption{Powered contains Live and Standby. Both product regions run inside Live and are started from their defaults on every entry.}
+\label{fig:example-hierarchical-product}
+\end{figure}
+
+\subsection{History in a hierarchy and an orthogonal product}
+
+\path{code/examples/camera_history/camera_history.cpp} exercises shallow
+and deep history for an exclusive hierarchy. It also checks that an
+orthogonal product restores the saved state of each region.
+See Sections~\ref{sec:history-entry} and~\ref{sec:product-history}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=.235mm,y=-.235mm,>=stealth]
+\path[use as bounding box] (0,0) rectangle (600,230);
+\draw[dashed,rounded corners=3pt] (5,5) rectangle (595,225);
+\draw[rounded corners=3pt] (22,92) rectangle (127,130);
+\draw[rounded corners=3pt] (153,35) rectangle (579,213);
+\draw[rounded corners=3pt] (170,93) rectangle (278,131);
+\draw[rounded corners=3pt] (300,70) rectangle (563,198);
+\draw[rounded corners=3pt] (314,116) rectangle (430,156);
+\draw[rounded corners=3pt,line width=1pt] (437,116) rectangle (549,156);
+\fill (74,69) circle[radius=.92mm];
+\fill (224,72) circle[radius=.92mm];
+\fill (372,94) circle[radius=.92mm];
+\draw[->] (74,69) -- (74,92);
+\draw[->] (224,72) -- (224,93);
+\draw[->] (372,94) -- (372,116);
+\draw[black] (388,53) circle[radius=2.6mm];
+\draw[black] (426,53) circle[radius=2.6mm];
+\node[anchor=west,font=\bfseries] at (17,21) {Root};
+\node[font=\ttfamily] at (74,111) {Off};
+\node[anchor=west,font=\ttfamily] at (162,53) {On};
+\node[font=\ttfamily] at (224,112) {Preview};
+\node[anchor=west,font=\ttfamily] at (310,86) {Clip};
+\node[font=\ttfamily] at (372,136) {Recording};
+\node[font=\ttfamily] at (493,136) {Paused};
+\node[font=\ttfamily\scriptsize] at (388,53) {H};
+\node[font=\ttfamily\scriptsize] at (426,53) {H*};
+\node[anchor=west,font=\scriptsize] at (314,176) {Saved leaf shown in bold outline};
+\end{tikzpicture}
+\caption{Exclusive hierarchy used by the history helper. After recording an exit from Paused, shallow history of On selects Clip and follows its default to Recording. Deep history selects Paused.}
+\label{fig:example-history-exclusive}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=.235mm,y=-.235mm,>=stealth]
+\path[use as bounding box] (0,0) rectangle (600,242);
+\draw[rounded corners=3pt] (5,5) rectangle (595,236);
+\draw[dashed,rounded corners=2pt] (17,38) rectangle (292,224);
+\draw[dashed,rounded corners=2pt] (308,38) rectangle (583,224);
+\draw[rounded corners=3pt] (101,85) rectangle (216,119);
+\draw[rounded corners=3pt] (101,177) rectangle (216,211);
+\draw[rounded corners=3pt] (395,85) rectangle (510,119);
+\draw[rounded corners=3pt] (395,177) rectangle (510,211);
+\fill (158,68) circle[radius=.92mm];
+\fill (452,68) circle[radius=.92mm];
+\draw[->] (158,68) -- (158,85);
+\draw[->] (452,68) -- (452,85);
+\draw[->] (154,119) -- (154,177);
+\draw[->] (183,177) -- (183,119);
+\draw[->] (452,119) -- (452,177);
+\node[anchor=west,font=\bfseries] at (17,21) {Capture and storage with saved configuration (AND)};
+\node[anchor=west,font=\bfseries] at (27,52) {Capture};
+\node[anchor=west,font=\bfseries] at (318,52) {Storage};
+\node[font=\ttfamily] at (158,102) {Previewing};
+\node[font=\ttfamily] at (158,194) {Recording};
+\node[font=\ttfamily] at (452,102) {Missing};
+\node[font=\ttfamily] at (452,194) {Ready};
+\node[font=\ttfamily\scriptsize] at (85,143) {Begin};
+\node[anchor=west,font=\ttfamily\scriptsize] at (191,148) {Finish};
+\node[font=\ttfamily\scriptsize] at (381,148) {MediumInserted};
+
+\end{tikzpicture}
+\caption{Orthogonal history test. After MediumInserted and Begin, stopping saves (Recording, Ready). History entry restores that tuple, and ordinary entry starts at (Previewing, Missing).}
+\label{fig:example-history-product}
+\end{figure}
+
+\subsection{Building the examples}
+
+With CMake 3.20 or later and the Visual Studio 2019 C++ tools installed,
+run the following commands from the project root. CTest runs each
+example and checks its exit status.
+
+\begin{verbatim}
+cd code
+cmake --preset vs2019
+cmake --build --preset vs2019-debug
+ctest --preset vs2019-debug
+\end{verbatim}
+
+Open \path{code/build/vs2019/hsm_paper.sln} in Visual Studio 2019.
+The solution contains the header-only \texttt{hsm} library and seven
+separate executable projects under \path{code/examples}. Use the \texttt{vs2019-release} build
+and test presets for the Release configuration.
+
+\section{Footprint and embedded use}
+\label{sec:embedded-footprint}
+
+\subsection{Storage and execution costs}
+
+The implementations use enum identifiers and fixed-size storage.
+The object-based managers call virtual hooks through their registries.
+The orthogonal product uses callback pointers and a tuple of active
+region leaves. The project needs a C++17
+standard library and requires no third-party runtime or scheduler.
+The history and product modules perform no dynamic allocation of their
+own. The application can place model data in read-only storage where
+the target permits, and can preallocate its context, event queue, and
+driver buffers. Callbacks and driver code contribute their own storage
+and execution costs.
+
+Table~\ref{tab:footprint} reports \texttt{sizeof} for the concrete
+example types on 64-bit Windows with MSVC 19.29, in C++17 release
+mode (\texttt{/O2 /DNDEBUG}). These values include object padding.
+The rule and action tables contain string views. The measured sizes
+exclude the characters of the referenced strings. A firmware memory budget
+also needs the target's read-only data, linked code, stack usage, and
+application resources. In particular, the exclusive history helper
+owns a copy of the model table and holds a history slot per state.
+
+\begin{table}[htbp]
+\centering
+\caption{Object and table sizes measured on Windows x64 with MSVC 19.29.}
+\label{tab:footprint}
+\begin{tabular}{@{}p{.30\linewidth}p{.13\linewidth}p{.49\linewidth}@{}}
+\hline
+Example object & Bytes & Storage represented \\
+\hline
+Recorder dispatcher & 96 & Model reference, state pointer registry, optional history pointer, and dispatch state. \\
+Recorder topology & 232 & Owned parent and initial-child links for seven states and a validation flag. \\
+Recorder state objects & 112 & Seven \texttt{ClipState} objects with state IDs and virtual dispatch. \\
+Recorder rule table & 432 & Nine rules with source, event, optional target, and action label. \\
+Recorder action table & 224 & Entry and exit labels for seven states. \\
+Two-region product & 120 & Region descriptors, context reference, active tuple, and saved tuple. \\
+Seven-state history helper & 172 & Owned parent and initial-child table, history slots, and validation flag. \\
+Camera demo context & 72 & The four-event FIFO, 16-action trace buffer, and bookkeeping. \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Comparison with other C++ options}
+
+Table~\ref{tab:library-comparison} compares architecture and memory
+management. A numerical comparison of libraries would require the
+same state model and enabled features on the same target and toolchain.
+For the design in this article, the main advantages are a fixed memory
+layout for the supplied modules, a small dependency surface, and
+dispatch that can run inside an existing application loop.
+
+\begin{table}[htbp]
+\centering
+\caption{Design trade-offs among C++ state machine implementations.}
+\label{tab:library-comparison}
+\begin{tabular}{@{}p{.20\linewidth}p{.33\linewidth}p{.39\linewidth}@{}}
+\hline
+Implementation & Memory and execution model & Practical fit \\
+\hline
+This C++17 design &
+  Fixed-capacity core storage. The caller owns scheduling, event delivery,
+  and memory used by callbacks. &
+  A controller with a fixed state model and an existing loop or RTOS
+  task. Integrating regions and the application queue is part of the design. \\
+Boost.Statechart &
+  State-local objects and allocator-managed storage. It uses a standard
+  allocator by default and accepts custom allocators
+  \cite{booststatechart,boostperformance}. &
+  A project that needs a broader UML statechart library with built-in
+  state-local storage, guards, history, and asynchronous support. \\
+QP/C++ &
+  Hierarchical state machines integrated with asynchronous active objects.
+  The framework provides queues and selectable real-time kernels
+  \cite{qpcpp}. &
+  Event-driven firmware that benefits from an active-object execution
+  model and its scheduling infrastructure. \\
+Embedded Template Library &
+  Header-only embedded components and fixed-capacity storage.
+  \texttt{etl::hfsm} integrates hierarchical states with message
+  routing \cite{etl,etlhfsm}. &
+  Firmware already using ETL messages or containers. Fixed-capacity
+  storage is a design property shared with the C++17 examples here. \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Integration in embedded firmware}
+
+The design is especially useful in memory-constrained controllers that
+already deliver events through a main loop or an RTOS task. In a camera
+controller, the encoder and storage drivers can report readiness and
+faults through the application's queue. A single owning task processes
+those events and drains internal follow-ups before it takes the next
+external event. Queue capacity and the maximum number of follow-ups
+establish explicit resource limits. The module can also use a test
+context on a desktop while the firmware supplies real device actions.
+
+Target timing still depends on the depth of the model, the number of
+rules or regions, the application callbacks, and the scheduling policy.
+For a firmware deployment, the link map can establish flash and static
+RAM usage. Stack analysis and target measurements on the longest event
+paths can establish a timing and stack budget. The desktop object sizes
+in Table~\ref{tab:footprint} document one build configuration.
+
+\section{Conclusion}
+
+A flat camera controller gains shared parent behavior when it derives
+the active path from its leaf and delegates unhandled events to its
+ancestors. The declaring source determines the transition boundary,
+and the active leaf determines where exits begin. The orthogonal
+extension selects sibling-region transitions against one snapshot
+and dispatches internal broadcasts in subsequent steps. History lets
+a composite restore an immediate child or a deeper configuration.
+The camera programs exercise these rules through simulated actions
+and observable event traces. Fixed-size storage and a caller-owned
+dispatcher let the design fit firmware that already has a scheduler
+and a fixed memory budget.
+
+\begin{thebibliography}{9}
+\addcontentsline{toc}{section}{\refname}
+
+\bibitem{harel1987}
+David Harel.
+Statecharts: A visual formalism for complex systems.
+\emph{Science of Computer Programming}, 8(3), pp.~231--274, 1987.
+DOI \url{https://doi.org/10.1016/0167-6423(87)90035-9}.
+
+\bibitem{samek2008}
+Miro Samek.
+\emph{Practical UML Statecharts in C/C++: Event-Driven Programming for
+Embedded Systems}.
+Second edition, Newnes, 2008. ISBN 978-0-7506-8706-5.
+
+\bibitem{booststatechart}
+Andreas Huber D\"onni.
+\emph{The Boost Statechart Library}.
+Boost C++ Libraries documentation.
+\url{https://www.boost.org/doc/libs/1_83_0/libs/statechart/doc/index.html}.
+
+\bibitem{stanford2002}
+Stanford University.
+\emph{EE 121: Digital Design Laboratory}, Lecture 8, 22 October 2002.
+\url{https://web.stanford.edu/class/ee121/handouts/lect08.pdf}.
+
+\bibitem{w3c2015}
+World Wide Web Consortium.
+\emph{State Chart XML (SCXML): State Machine Notation for Control
+Abstraction}.
+W3C Recommendation, 1 September 2015.
+\url{https://www.w3.org/TR/scxml/}.
+
+\bibitem{boostperformance}
+Andreas Huber D\"onni.
+\emph{The Boost Statechart Library: Performance}.
+Boost C++ Libraries documentation.
+\url{https://www.boost.org/latest/libs/statechart/doc/performance.html}.
+
+\bibitem{qpcpp}
+Quantum Leaps.
+\emph{QP/C++ Reference Manual: Overview}.
+\url{https://www.state-machine.com/qpcpp/}.
+
+\bibitem{etl}
+Embedded Template Library.
+\emph{About the Embedded Template Library}.
+\url{https://www.etlcpp.com/}.
+
+\bibitem{etlhfsm}
+Embedded Template Library.
+\emph{Hierarchical Finite State Machine}.
+\url{https://www.etlcpp.com/docs/state-machines/hierarchical-finite-state-machine/}.
+
+\end{thebibliography}
+\end{document}

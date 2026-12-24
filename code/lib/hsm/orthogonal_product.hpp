@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "hsm/region_types.hpp"
+
 #include <cstddef>
 #include <optional>
 #include <tuple>
@@ -11,39 +13,8 @@
 
 namespace hsm {
 
-enum class DispatchResult { InactiveOrBusy, Unhandled, Handled };
-
-enum class TransitionKind { External, Local };
-
-template<class State>
-struct RegionTransition {
-    RegionTransition() = default;
-    RegionTransition(const RegionTransition&) = default;
-    RegionTransition(RegionTransition&&) = default;
-    RegionTransition& operator=(const RegionTransition&) = default;
-    RegionTransition& operator=(RegionTransition&&) = default;
-    ~RegionTransition() = default;
-
-    State declaring_source;
-    State declared_target;
-    State next_leaf;
-    TransitionKind kind = TransitionKind::External;
-};
-
-template<class State>
-struct RegionDecision {
-    RegionDecision() = default;
-    RegionDecision(const RegionDecision&) = default;
-    RegionDecision(RegionDecision&&) = default;
-    RegionDecision& operator=(const RegionDecision&) = default;
-    RegionDecision& operator=(RegionDecision&&) = default;
-    ~RegionDecision() = default;
-
-    bool consumed = false;
-    std::optional<RegionTransition<State>> transition;
-};
-
-// Steps are selected against one snapshot and executed serially.
+// Composes two or more orthogonal regions with one active leaf per region.
+// All regions select transitions from the same snapshot before actions run.
 template<class Event, class Context, class... States>
 class OrthogonalProduct {
     static_assert(sizeof...(States) >= 2, "An AND state needs two or more regions");
@@ -52,6 +23,8 @@ class OrthogonalProduct {
 public:
     using Configuration = std::tuple<States...>;
 
+    // Configures a region's initial leaf and its selection, exit, effect,
+    // and entry callbacks.
     template<class State>
     struct Region {
         Region() = default;
@@ -244,4 +217,3 @@ private:
 };
 
 } // namespace hsm
-

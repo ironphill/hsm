@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "trace.hpp"
+#include "trace.h"
 #include "types.hpp"
 
 namespace examples::camera_flat {

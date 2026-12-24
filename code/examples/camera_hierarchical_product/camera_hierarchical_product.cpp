@@ -7,7 +7,7 @@
 #include "product.hpp"
 #include "root_state.hpp"
 #include "standby_state.hpp"
-#include "trace.hpp"
+#include "trace.h"
 #include "types.hpp"
 
 #include <array>

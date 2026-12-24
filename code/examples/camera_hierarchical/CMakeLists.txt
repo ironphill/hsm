@@ -10,7 +10,7 @@ add_executable(camera_hierarchical
     recording_state.hpp
     root_state.hpp
     trace.cpp
-    trace.hpp
+    trace.h
     types.hpp
 )
 target_link_libraries(camera_hierarchical PRIVATE hsm::hsm)

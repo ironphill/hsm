@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "hsm/topology_node.hpp"
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -12,20 +14,8 @@
 
 namespace hsm {
 
-template<class Id>
-struct TopologyNode {
-    TopologyNode() = default;
-    TopologyNode(const TopologyNode&) = default;
-    TopologyNode(TopologyNode&&) = default;
-    TopologyNode& operator=(const TopologyNode&) = default;
-    TopologyNode& operator=(TopologyNode&&) = default;
-    ~TopologyNode() = default;
-
-    std::optional<Id> parent;
-    std::optional<Id> initial_child;
-};
-
-// An immutable exclusive tree indexed by dense enum values.
+// Stores and validates the immutable tree of an exclusive state hierarchy.
+// Dispatchers use its links to find ancestors, default leaves, and transition boundaries.
 template<class Id, std::size_t N>
 class Topology {
     static_assert(std::is_enum_v<Id>, "Use enum state identifiers");
@@ -189,4 +179,3 @@ template<class Id, std::size_t N>
 Topology(std::array<TopologyNode<Id>, N>) -> Topology<Id, N>;
 
 } // namespace hsm
-

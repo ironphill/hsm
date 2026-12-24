@@ -596,9 +596,11 @@ public:
 };
 \end{verbatim}
 
-\texttt{FlatMachine} holds a registry of borrowed pointers and a
-current ID. Starting it enters the selected initial state, and
-stopping it exits the current state. During dispatch it offers the
+\texttt{FlatMachine} holds one borrowed state reference per enum index
+in a \texttt{std::reference\_wrapper} array. The state objects outlive
+the machine, which tracks the current state by ID. Starting it enters
+the selected initial state, and stopping it exits the current state.
+During dispatch it offers the
 event to one object. For a transition, it validates the target, exits
 the current state, calls the declaring object's transition action, and
 enters the target. An external self-transition runs both lifecycle
@@ -612,7 +614,7 @@ DispatchResult dispatch(const Event& event) noexcept
         return DispatchResult::InactiveOrBusy;
     }
     busy_ = true;
-    auto& source = *lookup(*current_);
+    auto& source = state(*current_);
     const auto result = apply(source, event, source.handle(event));
     busy_ = false;
     return result;
@@ -630,15 +632,16 @@ DispatchResult apply(State<Id, Event>& source, const Event& event,
     if (reply.outcome == Outcome::Handled) {
         return DispatchResult::Handled;
     }
-    auto* target = reply.target ? lookup(*reply.target) : nullptr;
-    if (!target || reply.kind != TransitionKind::External ||
+    if (!reply.target || !valid_id(*reply.target) ||
+        reply.kind != TransitionKind::External ||
         reply.entry != HistoryEntry::Initial) {
         return DispatchResult::InvalidTransition;
     }
+    const Id target = *reply.target;
     source.on_exit();
-    source.on_transition(event, *reply.target);
-    target->on_entry();
-    current_ = *reply.target;
+    source.on_transition(event, target);
+    state(target).on_entry();
+    current_ = target;
     return DispatchResult::Transitioned;
 }
 \end{verbatim}
@@ -717,7 +720,7 @@ starts the manager at \texttt{Previewing}.
 Trace trace;
 PreviewState preview{trace};
 FlatRecordingState recording{trace};
-hsm::objects::FlatMachine<Id, Event, 2> machine{{&preview, &recording}};
+hsm::objects::FlatMachine<Id, Event, 2> machine{{preview, recording}};
 machine.start(Id::Previewing);
 \end{verbatim}
 

@@ -6,7 +6,7 @@
 #include "preview_state.hpp"
 #include "recording_state.hpp"
 #include "root_state.hpp"
-#include "trace.hpp"
+#include "trace.h"
 #include "types.hpp"
 
 #include <array>

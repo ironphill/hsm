@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "hsm/history_types.hpp"
 #include "hsm/topology.hpp"
 
 #include <array>
@@ -11,13 +12,11 @@
 
 namespace hsm {
 
-enum class HistoryEntry { Initial, Shallow, Deep };
-enum class HistoryScope { ThisState, Subtree };
-
 template<class State>
 using HistoryNode = TopologyNode<State>;
 
-// One remembered child per composite, indexed by a dense enum state ID.
+// Remembers the last active child of each exited composite so shallow or deep
+// history entry can restore a previously active configuration.
 template<class State, std::size_t N>
 class History {
 public:
@@ -112,4 +111,3 @@ template<class State, std::size_t N>
 History(std::array<TopologyNode<State>, N>) -> History<State, N>;
 
 } // namespace hsm
-

@@ -7,7 +7,7 @@ add_executable(camera_flat
     flat_recording_state.hpp
     preview_state.hpp
     trace.cpp
-    trace.hpp
+    trace.h
     types.hpp
 )
 target_link_libraries(camera_flat PRIVATE hsm::hsm)

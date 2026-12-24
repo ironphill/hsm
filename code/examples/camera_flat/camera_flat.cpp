@@ -3,7 +3,7 @@
 
 #include "flat_recording_state.hpp"
 #include "preview_state.hpp"
-#include "trace.hpp"
+#include "trace.h"
 #include "types.hpp"
 
 namespace examples::camera_flat {
@@ -14,7 +14,7 @@ int run()
     Trace trace;
     PreviewState preview{trace};
     FlatRecordingState recording{trace};
-    hsm::objects::FlatMachine<Id, Event, 2> machine{{&preview, &recording}};
+    hsm::objects::FlatMachine<Id, Event, 2> machine{{preview, recording}};
 
     const bool passed =
         machine.start(Id::Previewing) &&

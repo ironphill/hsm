@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Felix Tsipis
 // SPDX-License-Identifier: MIT
 
-#include "trace.hpp"
+#include "trace.h"
 
 #include <algorithm>
 #include <iostream>

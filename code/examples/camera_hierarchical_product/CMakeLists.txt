@@ -11,7 +11,7 @@ add_executable(camera_hierarchical_product
     root_state.hpp
     standby_state.hpp
     trace.cpp
-    trace.hpp
+    trace.h
     types.hpp
 )
 target_link_libraries(camera_hierarchical_product PRIVATE hsm::hsm)

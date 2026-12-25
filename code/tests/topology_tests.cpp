@@ -16,8 +16,7 @@ using hsm_test::branching::Node;
 using hsm_test::branching::nodes;
 
 template<std::size_t N>
-void check_invalid_model(const hsm::Topology<Id, N>& model)
-{
+void check_invalid_model(const hsm::Topology<Id, N>& model) {
     HSM_CHECK(!model.valid());
     HSM_CHECK(!model.root());
     HSM_CHECK(!model.parent(Id::Root));
@@ -27,8 +26,7 @@ void check_invalid_model(const hsm::Topology<Id, N>& model)
     HSM_CHECK(!model.external_boundary(Id::Root, Id::Root));
 }
 
-void root_and_default_leaves()
-{
+void root_and_default_leaves() {
     const Model model{nodes};
     HSM_CHECK(model.valid());
     HSM_CHECK(model.root() == Id::Root);
@@ -44,8 +42,7 @@ void root_and_default_leaves()
     HSM_CHECK(model.initial_leaf(Id::Service) == Id::Service);
 }
 
-void ancestry_and_invalid_ids()
-{
+void ancestry_and_invalid_ids() {
     const Model model{nodes};
     const auto negative = static_cast<Id>(-1);
     HSM_CHECK(Model::contains(Id::Root));
@@ -65,8 +62,7 @@ void ancestry_and_invalid_ids()
     }
 }
 
-void external_boundaries()
-{
+void external_boundaries() {
     const Model model{nodes};
     HSM_CHECK(model.external_boundary(Id::Recording, Id::Paused) == Id::Session);
     HSM_CHECK(model.external_boundary(Id::Paused, Id::Service) == Id::Root);
@@ -79,8 +75,7 @@ void external_boundaries()
     HSM_CHECK(!model.external_boundary(Id::Paused, Id::Root));
 }
 
-void single_state_tree()
-{
+void single_state_tree() {
     const hsm::Topology model{std::array{Node{}}};
     HSM_CHECK(model.valid());
     HSM_CHECK(model.root() == Id::Root);
@@ -91,19 +86,16 @@ void single_state_tree()
     HSM_CHECK(!model.external_boundary(Id::Root, Id::Root));
 }
 
-void reject_multiple_roots()
-{
+void reject_multiple_roots() {
     check_invalid_model(hsm::Topology{std::array{Node{}, Node{}}});
 }
 
-void reject_missing_root()
-{
+void reject_missing_root() {
     const hsm::Topology model{std::array{Node{Id::Online, Id::Online}, Node{Id::Root, Id::Root}}};
     check_invalid_model(model);
 }
 
-void reject_bad_parent()
-{
+void reject_bad_parent() {
     auto malformed = nodes;
     for (const Id invalid : {static_cast<Id>(-1), Id::Count}) {
         malformed[static_cast<std::size_t>(Id::Paused)].parent = invalid;
@@ -111,8 +103,7 @@ void reject_bad_parent()
     }
 }
 
-void reject_bad_default_child()
-{
+void reject_bad_default_child() {
     auto malformed = nodes;
     for (const Id invalid : {Id::Paused, Id::Service, Id::Count}) {
         malformed[static_cast<std::size_t>(Id::Online)].initial_child = invalid;
@@ -120,15 +111,13 @@ void reject_bad_default_child()
     }
 }
 
-void reject_composite_without_default()
-{
+void reject_composite_without_default() {
     auto malformed = nodes;
     malformed[static_cast<std::size_t>(Id::Session)].initial_child.reset();
     check_invalid_model(Model{malformed});
 }
 
-void reject_disconnected_cycle()
-{
+void reject_disconnected_cycle() {
     const hsm::Topology model{std::array{Node{}, // Root is valid in isolation.
                                          Node{Id::Idle, Id::Idle}, Node{Id::Online, Id::Online}}};
     check_invalid_model(model);
@@ -136,8 +125,7 @@ void reject_disconnected_cycle()
 
 } // namespace
 
-int main(int argc, char** argv)
-{
+int main(int argc, char** argv) {
     return hsm_test::run(argc, argv,
                          {HSM_TEST_CASE(root_and_default_leaves),
                           HSM_TEST_CASE(ancestry_and_invalid_ids),

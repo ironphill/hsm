@@ -8,8 +8,7 @@
 namespace examples::camera_product {
 
 // Translate a stored action to its display label.
-const char* action_name(Action action) noexcept
-{
+const char* action_name(Action action) noexcept {
     switch (action) {
     case Action::ShowPreview:
         return "Show preview";
@@ -33,8 +32,7 @@ const char* action_name(Action action) noexcept
     return "Unknown action";
 }
 
-void CameraContext::log(Action operation) noexcept
-{
+void CameraContext::log(Action operation) noexcept {
     if (size == trace.size()) {
         trace_full = true;
         return;
@@ -42,8 +40,7 @@ void CameraContext::log(Action operation) noexcept
     trace[size++] = operation;
 }
 
-void CameraContext::post(Event event) noexcept
-{
+void CameraContext::post(Event event) noexcept {
     if (count == posted.size()) {
         broadcast_failed = true;
         return;
@@ -52,8 +49,7 @@ void CameraContext::post(Event event) noexcept
     ++count;
 }
 
-Event CameraContext::take() noexcept
-{
+Event CameraContext::take() noexcept {
     assert(count != 0);
     const Event event = posted[first];
     first = (first + 1) % posted.size();

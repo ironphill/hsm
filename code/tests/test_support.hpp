@@ -13,8 +13,7 @@
 
 namespace hsm_test {
 
-inline void check(bool passed, const char* expression, const char* file, int line) noexcept
-{
+inline void check(bool passed, const char* expression, const char* file, int line) noexcept {
     if (!passed) {
         std::fprintf(stderr, "%s:%d: check failed: %s\n", file, line, expression);
         std::exit(EXIT_FAILURE);
@@ -26,8 +25,7 @@ struct TestCase {
     void (*run)();
 };
 
-inline int run(int argc, char** argv, std::initializer_list<TestCase> tests)
-{
+inline int run(int argc, char** argv, std::initializer_list<TestCase> tests) {
     if (argc == 1) {
         for (const auto& test : tests) {
             std::printf("Running %s\n", test.name);
@@ -53,16 +51,14 @@ inline int run(int argc, char** argv, std::initializer_list<TestCase> tests)
 template<class Entry>
 class Trace {
 public:
-    void add(const Entry& entry) noexcept
-    {
+    void add(const Entry& entry) noexcept {
         check(size_ < entries_.size(), "Test trace exceeded its capacity", __FILE__, __LINE__);
         entries_[size_++] = entry;
     }
 
     void clear() noexcept { size_ = 0; }
 
-    bool matches(std::initializer_list<Entry> expected) const noexcept
-    {
+    bool matches(std::initializer_list<Entry> expected) const noexcept {
         return size_ == expected.size() &&
                std::equal(expected.begin(), expected.end(), entries_.begin());
     }

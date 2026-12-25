@@ -36,8 +36,7 @@ struct States {
 
     Probe& operator[](Id id) noexcept { return objects[static_cast<std::size_t>(id)]; }
 
-    Machine::Registry registry() noexcept
-    {
+    Machine::Registry registry() noexcept {
         Machine::Registry result{};
         for (std::size_t i = 0; i < objects.size(); ++i) {
             result[i] = &objects[i];
@@ -58,16 +57,14 @@ struct HistoryFixture {
     Machine machine{history, states.registry()};
 };
 
-void reach_recording(Machine& machine, States& states)
-{
+void reach_recording(Machine& machine, States& states) {
     states[Id::Idle].reply = Reply::go(Id::Session);
     HSM_CHECK(machine.dispatch(Event::Step) == DispatchResult::Transitioned);
     HSM_CHECK(machine.active_leaf() == Id::Recording);
     states.trace.clear();
 }
 
-void reach_paused(Machine& machine, States& states)
-{
+void reach_paused(Machine& machine, States& states) {
     reach_recording(machine, states);
     states[Id::Recording].reply = Reply::go(Id::Paused);
     HSM_CHECK(machine.dispatch(Event::Step) == DispatchResult::Transitioned);
@@ -75,8 +72,7 @@ void reach_paused(Machine& machine, States& states)
     states.trace.clear();
 }
 
-void start_stop_and_restart()
-{
+void start_stop_and_restart() {
     Fixture f;
     HSM_CHECK(!f.machine.active_leaf());
     HSM_CHECK(!f.machine.stop());
@@ -102,8 +98,7 @@ void start_stop_and_restart()
     HSM_CHECK(f.machine.stop());
 }
 
-void rejects_invalid_model()
-{
+void rejects_invalid_model() {
     States states;
     auto malformed = nodes;
     malformed[static_cast<std::size_t>(Id::Root)].initial_child.reset();
@@ -115,8 +110,7 @@ void rejects_invalid_model()
     HSM_CHECK(states.trace.matches({}));
 }
 
-void rejects_incomplete_registry()
-{
+void rejects_incomplete_registry() {
     States states;
     const Model model{nodes};
     auto registry = states.registry();
@@ -127,8 +121,7 @@ void rejects_incomplete_registry()
     HSM_CHECK(states.trace.matches({}));
 }
 
-void leaf_can_handle_without_bubbling()
-{
+void leaf_can_handle_without_bubbling() {
     Fixture f;
     HSM_CHECK(f.machine.start());
     f.states.trace.clear();
@@ -141,8 +134,7 @@ void leaf_can_handle_without_bubbling()
     HSM_CHECK(f.machine.stop());
 }
 
-void unhandled_event_bubbles_to_root()
-{
+void unhandled_event_bubbles_to_root() {
     Fixture f;
     HSM_CHECK(f.machine.start());
     reach_recording(f.machine, f.states);
@@ -156,8 +148,7 @@ void unhandled_event_bubbles_to_root()
     HSM_CHECK(f.machine.stop());
 }
 
-void parent_transition_exits_active_branch()
-{
+void parent_transition_exits_active_branch() {
     Fixture f;
     HSM_CHECK(f.machine.start());
     reach_recording(f.machine, f.states);
@@ -177,8 +168,7 @@ void parent_transition_exits_active_branch()
     HSM_CHECK(f.machine.stop());
 }
 
-void composite_target_enters_default_child()
-{
+void composite_target_enters_default_child() {
     Fixture f;
     HSM_CHECK(f.machine.start());
     f.states.trace.clear();
@@ -194,8 +184,7 @@ void composite_target_enters_default_child()
     HSM_CHECK(f.machine.stop());
 }
 
-void sibling_transition_retains_common_parent()
-{
+void sibling_transition_retains_common_parent() {
     Fixture f;
     HSM_CHECK(f.machine.start());
     reach_recording(f.machine, f.states);
@@ -210,8 +199,7 @@ void sibling_transition_retains_common_parent()
     HSM_CHECK(f.machine.stop());
 }
 
-void external_self_transition()
-{
+void external_self_transition() {
     Fixture f;
     HSM_CHECK(f.machine.start());
     f.states.trace.clear();
@@ -226,8 +214,7 @@ void external_self_transition()
     HSM_CHECK(f.machine.stop());
 }
 
-void external_composite_to_descendant()
-{
+void external_composite_to_descendant() {
     Fixture f;
     HSM_CHECK(f.machine.start());
     reach_recording(f.machine, f.states);
@@ -245,8 +232,7 @@ void external_composite_to_descendant()
     HSM_CHECK(f.machine.stop());
 }
 
-void local_transition_retains_declaring_composite()
-{
+void local_transition_retains_declaring_composite() {
     Fixture f;
     HSM_CHECK(f.machine.start());
     reach_recording(f.machine, f.states);
@@ -262,8 +248,7 @@ void local_transition_retains_declaring_composite()
     HSM_CHECK(f.machine.stop());
 }
 
-void local_transition_enters_nested_defaults()
-{
+void local_transition_enters_nested_defaults() {
     Fixture f;
     HSM_CHECK(f.machine.start());
     f.states.trace.clear();
@@ -280,8 +265,7 @@ void local_transition_enters_nested_defaults()
     HSM_CHECK(f.machine.stop());
 }
 
-void invalid_local_transitions_are_rejected()
-{
+void invalid_local_transitions_are_rejected() {
     Fixture f;
     HSM_CHECK(f.machine.start());
     for (const Id target : {Id::Online, Id::Offline, Id::Root}) {
@@ -295,8 +279,7 @@ void invalid_local_transitions_are_rejected()
     HSM_CHECK(f.machine.stop());
 }
 
-void invalid_transition_preserves_active_path()
-{
+void invalid_transition_preserves_active_path() {
     Fixture f;
     HSM_CHECK(f.machine.start());
     const Reply invalid[] = {{Outcome::Transition, std::nullopt},
@@ -314,8 +297,7 @@ void invalid_transition_preserves_active_path()
     HSM_CHECK(f.machine.stop());
 }
 
-void root_transition_reenters_root()
-{
+void root_transition_reenters_root() {
     Fixture f;
     HSM_CHECK(f.machine.start());
     f.states.trace.clear();
@@ -336,8 +318,7 @@ void root_transition_reenters_root()
     HSM_CHECK(f.machine.stop());
 }
 
-void history_entry_restores_requested_depth()
-{
+void history_entry_restores_requested_depth() {
     struct Expectation {
         HistoryEntry entry;
         Id leaf;
@@ -380,8 +361,7 @@ void history_entry_restores_requested_depth()
     }
 }
 
-void history_entry_rejects_leaf_target()
-{
+void history_entry_rejects_leaf_target() {
     HistoryFixture f;
     HSM_CHECK(f.machine.start());
     for (const auto entry : {HistoryEntry::Shallow, HistoryEntry::Deep}) {
@@ -394,8 +374,7 @@ void history_entry_rejects_leaf_target()
     HSM_CHECK(f.machine.stop());
 }
 
-void shutdown_records_history()
-{
+void shutdown_records_history() {
     HistoryFixture f;
     HSM_CHECK(f.machine.start());
     reach_paused(f.machine, f.states);
@@ -411,8 +390,7 @@ void shutdown_records_history()
     HSM_CHECK(f.machine.stop());
 }
 
-void reentrant_operations_are_rejected()
-{
+void reentrant_operations_are_rejected() {
     Fixture f;
     std::optional<Id> published;
     std::size_t observations = 0;
@@ -443,8 +421,7 @@ void reentrant_operations_are_rejected()
 
 } // namespace
 
-int main(int argc, char** argv)
-{
+int main(int argc, char** argv) {
     return hsm_test::run(
         argc, argv,
         {HSM_TEST_CASE(start_stop_and_restart), HSM_TEST_CASE(rejects_invalid_model),

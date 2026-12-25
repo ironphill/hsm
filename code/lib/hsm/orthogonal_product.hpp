@@ -49,9 +49,7 @@ public:
 
     // Region descriptors are copied. The application owns the context.
     explicit OrthogonalProduct(Context& context, Region<States>... regions) noexcept
-        : context_(context), regions_(regions...)
-    {
-    }
+        : context_(context), regions_(regions...) {}
 
     OrthogonalProduct(const OrthogonalProduct&) = delete;
     OrthogonalProduct(OrthogonalProduct&&) = delete;
@@ -63,8 +61,7 @@ public:
     bool start() noexcept { return start_with(default_configuration()); }
 
     // Restore the saved basic configuration for an enclosing H* entry.
-    bool start_from_history() noexcept
-    {
+    bool start_from_history() noexcept {
         return start_with(saved_.value_or(default_configuration()));
     }
 
@@ -72,8 +69,7 @@ public:
     std::optional<Configuration> saved_configuration() const noexcept { return saved_; }
 
     // Forget the saved tuple. A subsequent stop can record another one.
-    bool clear_history() noexcept
-    {
+    bool clear_history() noexcept {
         if (busy_) {
             return false;
         }
@@ -82,8 +78,7 @@ public:
     }
 
     // Exit all active regions in reverse declaration order.
-    bool stop() noexcept
-    {
+    bool stop() noexcept {
         if (!active_ || busy_) {
             return false;
         }
@@ -106,8 +101,7 @@ public:
     std::optional<Configuration> configuration() const noexcept { return active_; }
 
     // Select first, then exit, run effects, publish the tuple and enter.
-    DispatchResult dispatch(const Event& event) noexcept
-    {
+    DispatchResult dispatch(const Event& event) noexcept {
         if (!active_ || busy_) {
             return DispatchResult::InactiveOrBusy;
         }
@@ -170,15 +164,13 @@ private:
     using Indices = std::index_sequence_for<States...>;
 
     // Assemble one initial leaf from each region descriptor.
-    Configuration default_configuration() const noexcept
-    {
+    Configuration default_configuration() const noexcept {
         return std::apply(
             [](const auto&... region) { return Configuration{region.initial_leaf...}; }, regions_);
     }
 
     // Publish a starting configuration before entering its regions.
-    bool start_with(Configuration configuration) noexcept
-    {
+    bool start_with(Configuration configuration) noexcept {
         if (active_ || busy_) {
             return false;
         }
@@ -198,15 +190,13 @@ private:
 
     // Visit tuple indices in declaration order.
     template<class F, std::size_t... I>
-    static void for_each(F&& fn, std::index_sequence<I...>) noexcept
-    {
+    static void for_each(F&& fn, std::index_sequence<I...>) noexcept {
         (fn(std::integral_constant<std::size_t, I>{}), ...);
     }
 
     // Reverse region order for exits.
     template<class F, std::size_t... I>
-    static void for_each_reverse(F&& fn, std::index_sequence<I...>) noexcept
-    {
+    static void for_each_reverse(F&& fn, std::index_sequence<I...>) noexcept {
         (fn(std::integral_constant<std::size_t, sizeof...(I) - 1 - I>{}), ...);
     }
 

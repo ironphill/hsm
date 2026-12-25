@@ -17,8 +17,7 @@ public:
     ~OffState() override = default;
 
     // Choose ordinary, shallow-history, or deep-history entry into On.
-    Reply handle(const Event& event) noexcept override
-    {
+    Reply handle(const Event& event) noexcept override {
         using hsm::HistoryEntry;
         using hsm::objects::TransitionKind;
         switch (event) {

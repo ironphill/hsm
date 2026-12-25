@@ -13,9 +13,7 @@ class CameraState : public hsm::objects::State<Id, Event> {
 public:
     // Store lifecycle actions supplied by a concrete camera state.
     CameraState(Trace& trace, Action entry, Action exit) noexcept
-        : trace_(trace), entry_(entry), exit_(exit)
-    {
-    }
+        : trace_(trace), entry_(entry), exit_(exit) {}
 
     CameraState(const CameraState&) = default;
     CameraState(CameraState&&) = default;

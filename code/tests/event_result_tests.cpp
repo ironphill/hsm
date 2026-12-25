@@ -13,8 +13,7 @@ using hsm::HistoryEntry;
 using hsm::objects::Outcome;
 using hsm::objects::TransitionKind;
 
-void unhandled_default()
-{
+void unhandled_default() {
     for (const Reply reply : {Reply{}, Reply::unhandled()}) {
         HSM_CHECK(reply.outcome == Outcome::Unhandled);
         HSM_CHECK(!reply.target);
@@ -23,8 +22,7 @@ void unhandled_default()
     }
 }
 
-void handled_has_no_target()
-{
+void handled_has_no_target() {
     const auto reply = Reply::handled();
     HSM_CHECK(reply.outcome == Outcome::Handled);
     HSM_CHECK(!reply.target);
@@ -32,8 +30,7 @@ void handled_has_no_target()
     HSM_CHECK(reply.entry == HistoryEntry::Initial);
 }
 
-void transition_metadata()
-{
+void transition_metadata() {
     const auto ordinary = Reply::go(Id::First);
     HSM_CHECK(ordinary.outcome == Outcome::Transition);
     HSM_CHECK(ordinary.target == Id::First);
@@ -49,8 +46,7 @@ void transition_metadata()
 
 } // namespace
 
-int main(int argc, char** argv)
-{
+int main(int argc, char** argv) {
     return hsm_test::run(argc, argv,
                          {HSM_TEST_CASE(unhandled_default), HSM_TEST_CASE(handled_has_no_target),
                           HSM_TEST_CASE(transition_metadata)});

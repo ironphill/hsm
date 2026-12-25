@@ -11,9 +11,7 @@ class FlatRecordingState final : public CameraState {
 public:
     // The flat recording state owns the whole encoder and file lifetime.
     explicit FlatRecordingState(Trace& trace) noexcept
-        : CameraState(trace, Action::OpenClip, Action::CloseClip)
-    {
-    }
+        : CameraState(trace, Action::OpenClip, Action::CloseClip) {}
 
     FlatRecordingState(const FlatRecordingState&) = default;
     FlatRecordingState(FlatRecordingState&&) = default;
@@ -22,8 +20,7 @@ public:
     ~FlatRecordingState() override = default;
 
     // Write a frame in place or finish the clip and return to preview.
-    Reply handle(const Event& event) noexcept override
-    {
+    Reply handle(const Event& event) noexcept override {
         if (event == Event::FrameReady) {
             trace_.add(Action::WriteFrame);
             return Reply::handled();

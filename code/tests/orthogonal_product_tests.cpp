@@ -35,8 +35,7 @@ struct Call {
     Configuration configuration;
     bool transitioning = false;
 
-    bool operator==(const Call& other) const noexcept
-    {
+    bool operator==(const Call& other) const noexcept {
         return phase == other.phase && region == other.region &&
                configuration == other.configuration && transitioning == other.transitioning;
     }
@@ -51,8 +50,7 @@ struct Context {
     mutable bool probing = false;
     mutable std::size_t probes = 0;
 
-    void record(const Call& call) const noexcept
-    {
+    void record(const Call& call) const noexcept {
         trace.add(call);
         if (test_reentry) {
             HSM_CHECK(!probing);
@@ -72,8 +70,7 @@ template<class State>
 constexpr Region region_id = std::is_same_v<State, Capture> ? Region::Capture : Region::Storage;
 
 template<class State>
-const RegionDecision<State>& configured_decision(const Context& context) noexcept
-{
+const RegionDecision<State>& configured_decision(const Context& context) noexcept {
     if constexpr (std::is_same_v<State, Capture>) {
         return context.capture;
     } else {
@@ -83,8 +80,7 @@ const RegionDecision<State>& configured_decision(const Context& context) noexcep
 
 template<class State>
 RegionDecision<State> select(State leaf, const Configuration& before, const Event& event,
-                             const Context& context) noexcept
-{
+                             const Context& context) noexcept {
     HSM_CHECK(event == Event::Step);
     HSM_CHECK(std::get<State>(before) == leaf);
     HSM_CHECK(context.product->configuration() == before);
@@ -93,8 +89,7 @@ RegionDecision<State> select(State leaf, const Configuration& before, const Even
 }
 
 template<class State>
-void check_transition(const RegionTransition<State>* actual, const Context& context) noexcept
-{
+void check_transition(const RegionTransition<State>* actual, const Context& context) noexcept {
     if (actual) {
         const auto& expected = configured_decision<State>(context).transition;
         HSM_CHECK(expected.has_value());
@@ -107,8 +102,7 @@ void check_transition(const RegionTransition<State>* actual, const Context& cont
 
 template<class State>
 void record_action(Phase phase, State leaf, const RegionTransition<State>* transition,
-                   Context& context) noexcept
-{
+                   Context& context) noexcept {
     const auto published = context.product->configuration();
     HSM_CHECK(published.has_value());
     HSM_CHECK(std::get<State>(*published) == leaf);
@@ -117,15 +111,13 @@ void record_action(Phase phase, State leaf, const RegionTransition<State>* trans
 }
 
 template<class State>
-void exit_region(State leaf, const RegionTransition<State>* transition, Context& context) noexcept
-{
+void exit_region(State leaf, const RegionTransition<State>* transition, Context& context) noexcept {
     record_action(Phase::Exit, leaf, transition, context);
 }
 
 template<class State>
 void effect(State leaf, const Event& event, const RegionDecision<State>& decision,
-            Context& context) noexcept
-{
+            Context& context) noexcept {
     HSM_CHECK(event == Event::Step);
     const auto& expected = configured_decision<State>(context);
     HSM_CHECK(decision.consumed == expected.consumed);
@@ -135,8 +127,8 @@ void effect(State leaf, const Event& event, const RegionDecision<State>& decisio
 }
 
 template<class State>
-void enter_region(State leaf, const RegionTransition<State>* transition, Context& context) noexcept
-{
+void enter_region(State leaf, const RegionTransition<State>* transition,
+                  Context& context) noexcept {
     record_action(Phase::Entry, leaf, transition, context);
 }
 
@@ -150,8 +142,7 @@ struct Fixture {
 
     Fixture() noexcept { context.product = &product; }
 
-    void plan_both_transitions() noexcept
-    {
+    void plan_both_transitions() noexcept {
         context.capture = {
             true, RegionTransition<Capture>{Capture::Idle, Capture::Recording, Capture::Recording}};
         context.storage = {
@@ -159,8 +150,7 @@ struct Fixture {
     }
 };
 
-void start_stop_and_publication()
-{
+void start_stop_and_publication() {
     Fixture f;
     HSM_CHECK(!f.product.configuration());
     HSM_CHECK(!f.product.saved_configuration());
@@ -180,8 +170,7 @@ void start_stop_and_publication()
                                        {Phase::Exit, Region::Capture, defaults}}));
 }
 
-void all_regions_read_one_snapshot()
-{
+void all_regions_read_one_snapshot() {
     Fixture f;
     HSM_CHECK(f.product.start());
     f.context.trace.clear();
@@ -200,8 +189,7 @@ void all_regions_read_one_snapshot()
     HSM_CHECK(f.product.stop());
 }
 
-void one_region_changes()
-{
+void one_region_changes() {
     Fixture f;
     HSM_CHECK(f.product.start());
     f.context.trace.clear();
@@ -218,8 +206,7 @@ void one_region_changes()
     HSM_CHECK(f.product.stop());
 }
 
-void consumed_without_transition()
-{
+void consumed_without_transition() {
     Fixture f;
     HSM_CHECK(f.product.start());
     f.context.trace.clear();
@@ -233,8 +220,7 @@ void consumed_without_transition()
     HSM_CHECK(f.product.stop());
 }
 
-void unhandled_event_leaves_configuration_unchanged()
-{
+void unhandled_event_leaves_configuration_unchanged() {
     Fixture f;
     HSM_CHECK(f.product.start());
     f.context.trace.clear();
@@ -246,8 +232,7 @@ void unhandled_event_leaves_configuration_unchanged()
     HSM_CHECK(f.product.stop());
 }
 
-void transition_metadata_and_implicit_handled()
-{
+void transition_metadata_and_implicit_handled() {
     Fixture f;
     HSM_CHECK(f.product.start());
     f.context.trace.clear();
@@ -264,8 +249,7 @@ void transition_metadata_and_implicit_handled()
     HSM_CHECK(f.product.stop());
 }
 
-void optional_callbacks()
-{
+void optional_callbacks() {
     Context context;
     Product product{context, {Capture::Idle}, {Storage::Empty}};
     HSM_CHECK(product.start());
@@ -275,8 +259,7 @@ void optional_callbacks()
     HSM_CHECK(context.trace.matches({}));
 }
 
-void history_falls_back_to_defaults()
-{
+void history_falls_back_to_defaults() {
     Fixture f;
     HSM_CHECK(!f.product.saved_configuration());
     HSM_CHECK(f.product.start_from_history());
@@ -287,8 +270,7 @@ void history_falls_back_to_defaults()
     HSM_CHECK(f.product.stop());
 }
 
-void history_restores_full_tuple()
-{
+void history_restores_full_tuple() {
     Fixture f;
     HSM_CHECK(f.product.start());
     f.plan_both_transitions();
@@ -310,8 +292,7 @@ void history_restores_full_tuple()
     HSM_CHECK(f.product.saved_configuration() == defaults);
 }
 
-void clear_history_preserves_active_configuration()
-{
+void clear_history_preserves_active_configuration() {
     Fixture f;
     HSM_CHECK(f.product.start());
     f.plan_both_transitions();
@@ -331,8 +312,7 @@ void clear_history_preserves_active_configuration()
     HSM_CHECK(f.product.stop());
 }
 
-void reentrant_operations_are_rejected()
-{
+void reentrant_operations_are_rejected() {
     Fixture f;
     f.context.test_reentry = true;
     HSM_CHECK(f.product.start());
@@ -355,8 +335,7 @@ using RepeatedProduct = hsm::OrthogonalProduct<Event, RepeatedContext, Axis, Axi
 constexpr RepeatedProduct::Configuration axis_defaults{Axis::First, Axis::Second, Axis::Third};
 
 RegionDecision<Axis> rotate(Axis leaf, const RepeatedProduct::Configuration& before,
-                            const Event& event, const RepeatedContext& context) noexcept
-{
+                            const Event& event, const RepeatedContext& context) noexcept {
     HSM_CHECK(before == axis_defaults);
     HSM_CHECK(event == Event::Step);
     constexpr std::array successors{Axis::Second, Axis::Third, Axis::First};
@@ -367,13 +346,12 @@ RegionDecision<Axis> rotate(Axis leaf, const RepeatedProduct::Configuration& bef
     return {true, RegionTransition<Axis>{leaf, next, next}};
 }
 
-void remember_axis_exit(Axis leaf, const RegionTransition<Axis>*, RepeatedContext& context) noexcept
-{
+void remember_axis_exit(Axis leaf, const RegionTransition<Axis>*,
+                        RepeatedContext& context) noexcept {
     context.exits.add(leaf);
 }
 
-void three_regions_allow_repeated_state_types()
-{
+void three_regions_allow_repeated_state_types() {
     RepeatedContext context;
     RepeatedProduct product{context,
                             {Axis::First, rotate, remember_axis_exit},
@@ -393,8 +371,7 @@ void three_regions_allow_repeated_state_types()
 
 } // namespace
 
-int main(int argc, char** argv)
-{
+int main(int argc, char** argv) {
     return hsm_test::run(
         argc, argv,
         {HSM_TEST_CASE(start_stop_and_publication), HSM_TEST_CASE(all_regions_read_one_snapshot),

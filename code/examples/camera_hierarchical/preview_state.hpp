@@ -11,9 +11,7 @@ class PreviewState final : public CameraState {
 public:
     // Configure the preview entry action.
     explicit PreviewState(Trace& trace) noexcept
-        : CameraState(trace, Action::ShowPreview, Action::None)
-    {
-    }
+        : CameraState(trace, Action::ShowPreview, Action::None) {}
 
     PreviewState(const PreviewState&) = default;
     PreviewState(PreviewState&&) = default;
@@ -22,8 +20,7 @@ public:
     ~PreviewState() override = default;
 
     // Handle StartClip by targeting ClipSession.
-    Reply handle(const Event& event) noexcept override
-    {
+    Reply handle(const Event& event) noexcept override {
         return event == Event::StartClip ? Reply::go(Id::ClipSession) : Reply::unhandled();
     }
 };

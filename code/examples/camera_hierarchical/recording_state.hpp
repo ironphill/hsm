@@ -11,9 +11,7 @@ class RecordingState final : public CameraState {
 public:
     // The child state controls frame writes during an open clip session.
     explicit RecordingState(Trace& trace) noexcept
-        : CameraState(trace, Action::EnableFrameWrites, Action::SuspendFrameWrites)
-    {
-    }
+        : CameraState(trace, Action::EnableFrameWrites, Action::SuspendFrameWrites) {}
 
     RecordingState(const RecordingState&) = default;
     RecordingState(RecordingState&&) = default;
@@ -22,8 +20,7 @@ public:
     ~RecordingState() override = default;
 
     // Handle frames or pauses. Leave session events to the parent.
-    Reply handle(const Event& event) noexcept override
-    {
+    Reply handle(const Event& event) noexcept override {
         if (event == Event::FrameReady) {
             trace_.add(Action::WriteFrame);
             return Reply::handled();

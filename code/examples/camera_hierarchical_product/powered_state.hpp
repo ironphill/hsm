@@ -11,9 +11,7 @@ class PoweredState final : public CameraState {
 public:
     // Keep the device powered while either Live or Standby is active.
     explicit PoweredState(Trace& trace) noexcept
-        : CameraState(trace, Action::PowerOn, Action::PowerDown)
-    {
-    }
+        : CameraState(trace, Action::PowerOn, Action::PowerDown) {}
 
     PoweredState(const PoweredState&) = default;
     PoweredState(PoweredState&&) = default;
@@ -22,8 +20,7 @@ public:
     ~PoweredState() override = default;
 
     // Handle PowerOff for all descendants of Powered.
-    Reply handle(const Event& event) noexcept override
-    {
+    Reply handle(const Event& event) noexcept override {
         return event == Event::PowerOff ? Reply::go(Id::Off) : Reply::unhandled();
     }
 };

@@ -21,8 +21,7 @@ struct StateCall {
     std::optional<Event> event{};
     std::optional<Id> target{};
 
-    bool operator==(const StateCall& other) const noexcept
-    {
+    bool operator==(const StateCall& other) const noexcept {
         return hook == other.hook && state == other.state && event == other.event &&
                target == other.target;
     }
@@ -37,8 +36,7 @@ public:
 
     RecordingState(Id id, Trace<Call>& trace) noexcept : id_(id), trace_(trace) {}
 
-    Reply handle(const Event& event) noexcept override
-    {
+    Reply handle(const Event& event) noexcept override {
         record({Hook::Handle, id_, event});
         return reply;
     }
@@ -46,8 +44,7 @@ public:
     void on_entry() noexcept override { record({Hook::Entry, id_}); }
     void on_exit() noexcept override { record({Hook::Exit, id_}); }
 
-    void on_transition(const Event& event, Id target) noexcept override
-    {
+    void on_transition(const Event& event, Id target) noexcept override {
         record({Hook::Transition, id_, event, target});
     }
 
@@ -55,8 +52,7 @@ public:
     std::function<void(const Call&)> observe;
 
 private:
-    void record(const Call& call) noexcept
-    {
+    void record(const Call& call) noexcept {
         trace_.add(call);
         if (observe) {
             observe(call);

@@ -26,8 +26,7 @@ public:
     void on_exit() noexcept override { healthy_ = product_.stop() && healthy_; }
 
     // Leave Live on Sleep and offer other events to the active regions.
-    Reply handle(const Event& event) noexcept override
-    {
+    Reply handle(const Event& event) noexcept override {
         if (event == Event::Sleep) {
             return Reply::go(Id::Standby);
         }

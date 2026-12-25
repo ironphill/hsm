@@ -19,8 +19,7 @@ constexpr std::array scenario{Step{E::StartClip, Status::Transitioned, S::Prepar
                               Step{E::ResetFault, Status::Transitioned, S::Previewing}};
 
 template<class Callback>
-int with_machine(Callback callback)
-{
+int with_machine(Callback callback) {
     std::array<ClipState, state_count> states{ClipState{S::Recorder},    ClipState{S::Previewing},
                                               ClipState{S::ClipSession}, ClipState{S::Preparing},
                                               ClipState{S::Recording},   ClipState{S::Paused},
@@ -35,8 +34,7 @@ int with_machine(Callback callback)
 }
 
 // Run the library manager through a clip, a pause, and fault recovery.
-int run()
-{
+int run() {
     return with_machine([](Machine& machine) {
         if (!machine.start()) {
             return 1;
@@ -54,7 +52,6 @@ int run()
 } // namespace examples::camera_clip
 
 // Run this example's demonstration.
-int main()
-{
+int main() {
     return examples::camera_clip::run();
 }

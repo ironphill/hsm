@@ -11,9 +11,7 @@ class PausedState final : public CameraState {
 public:
     // Pausing leaves the session and its open file active.
     explicit PausedState(Trace& trace) noexcept
-        : CameraState(trace, Action::ShowPaused, Action::None)
-    {
-    }
+        : CameraState(trace, Action::ShowPaused, Action::None) {}
 
     PausedState(const PausedState&) = default;
     PausedState(PausedState&&) = default;
@@ -22,8 +20,7 @@ public:
     ~PausedState() override = default;
 
     // Resume frame writes or consume an arriving frame while paused.
-    Reply handle(const Event& event) noexcept override
-    {
+    Reply handle(const Event& event) noexcept override {
         if (event == Event::FrameReady) {
             return Reply::handled();
         }

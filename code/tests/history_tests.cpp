@@ -15,8 +15,7 @@ using hsm::HistoryScope;
 using hsm_test::branching::Id;
 using hsm_test::branching::nodes;
 
-void defaults_and_fallback()
-{
+void defaults_and_fallback() {
     const hsm::History history{nodes};
     HSM_CHECK(history.valid());
     HSM_CHECK(history.topology().root() == Id::Root);
@@ -29,8 +28,7 @@ void defaults_and_fallback()
     }
 }
 
-void shallow_and_deep_entry()
-{
+void shallow_and_deep_entry() {
     hsm::History history{nodes};
     HSM_CHECK(history.record_exits(Id::Paused, Id::Root));
     HSM_CHECK(history.resolve(Id::Online, HistoryEntry::Initial) == Id::Idle);
@@ -39,8 +37,7 @@ void shallow_and_deep_entry()
     HSM_CHECK(history.resolve(Id::Online, HistoryEntry::Deep, Id::Idle) == Id::Paused);
 }
 
-void retained_composite_preserves_history()
-{
+void retained_composite_preserves_history() {
     hsm::History history{nodes};
     HSM_CHECK(history.record_exits(Id::Paused, Id::Online));
     HSM_CHECK(history.resolve(Id::Session, HistoryEntry::Deep) == Id::Paused);
@@ -52,8 +49,7 @@ void retained_composite_preserves_history()
     HSM_CHECK(history.resolve(Id::Online, HistoryEntry::Deep) == Id::Idle);
 }
 
-void latest_exit_replaces_old_branch()
-{
+void latest_exit_replaces_old_branch() {
     hsm::History history{nodes};
     HSM_CHECK(history.record_exits(Id::Paused, Id::Root));
     HSM_CHECK(history.resolve(Id::Online, HistoryEntry::Deep) == Id::Paused);
@@ -66,8 +62,7 @@ void latest_exit_replaces_old_branch()
     HSM_CHECK(history.resolve(Id::Online, HistoryEntry::Deep) == Id::Recording);
 }
 
-void clear_one_slot()
-{
+void clear_one_slot() {
     hsm::History history{nodes};
     HSM_CHECK(history.record_exits(Id::Paused, Id::Root));
     HSM_CHECK(history.clear(Id::Online));
@@ -75,8 +70,7 @@ void clear_one_slot()
     HSM_CHECK(history.resolve(Id::Session, HistoryEntry::Deep) == Id::Paused);
 }
 
-void clear_subtree()
-{
+void clear_subtree() {
     hsm::History history{nodes};
     HSM_CHECK(history.record_exits(Id::Paused, Id::Root));
     HSM_CHECK(history.record_exits(Id::Service, Id::Root));
@@ -86,8 +80,7 @@ void clear_subtree()
     HSM_CHECK(history.resolve(Id::Offline, HistoryEntry::Deep) == Id::Service);
 }
 
-void invalid_requests_preserve_history()
-{
+void invalid_requests_preserve_history() {
     hsm::History history{nodes};
     HSM_CHECK(history.record_exits(Id::Paused, Id::Root));
     HSM_CHECK(!history.record_exits(Id::Session));
@@ -103,8 +96,7 @@ void invalid_requests_preserve_history()
     HSM_CHECK(history.resolve(Id::Session, HistoryEntry::Deep) == Id::Paused);
 }
 
-void root_exit_records_history()
-{
+void root_exit_records_history() {
     hsm::History history{nodes};
     HSM_CHECK(history.record_exits(Id::Paused));
     HSM_CHECK(history.resolve(Id::Root, HistoryEntry::Shallow) == Id::Idle);
@@ -115,8 +107,7 @@ void root_exit_records_history()
     HSM_CHECK(history.resolve(Id::Offline, HistoryEntry::Deep) == Id::Service);
 }
 
-void invalid_topology_rejects_operations()
-{
+void invalid_topology_rejects_operations() {
     auto malformed = nodes;
     malformed[static_cast<std::size_t>(Id::Paused)].parent.reset();
     hsm::History history{malformed};
@@ -129,8 +120,7 @@ void invalid_topology_rejects_operations()
 
 } // namespace
 
-int main(int argc, char** argv)
-{
+int main(int argc, char** argv) {
     return hsm_test::run(
         argc, argv,
         {HSM_TEST_CASE(defaults_and_fallback), HSM_TEST_CASE(shallow_and_deep_entry),

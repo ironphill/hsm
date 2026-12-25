@@ -3,6 +3,8 @@
 
 # Implementing Hierarchical State Machines in C++17
 
+[![C++ tests](https://github.com/ironphill/hsm/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/ironphill/hsm/actions/workflows/ci.yml)
+
 This lightweight, header-only C++17 library implements flat and hierarchical state machines (HSMs). It depends only on the C++17 standard library.
 
 In a hierarchical state machine, related states can share event handlers and resources through a common parent. The [HSM foundations guide](doc/hsm-foundations.md) introduces this approach to system design and links to David Harel's original paper on statecharts.

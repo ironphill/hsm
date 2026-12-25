@@ -12,9 +12,7 @@ ContinuationIndentWidth: 4
 AccessModifierOffset: -4
 NamespaceIndentation: None
 
-BreakBeforeBraces: Custom
-BraceWrapping:
-  AfterFunction: true
+BreakBeforeBraces: Attach
 AllowShortFunctionsOnASingleLine: Inline
 AllowShortIfStatementsOnASingleLine: Never
 AllowShortLoopsOnASingleLine: false

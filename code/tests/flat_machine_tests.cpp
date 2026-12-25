@@ -30,8 +30,7 @@ struct Fixture {
     Machine machine{{first, second}};
 };
 
-void registry_uses_live_references()
-{
+void registry_uses_live_references() {
     using StateRef = Machine::Registry::value_type;
     static_assert(std::is_constructible_v<StateRef, Probe&>);
     static_assert(!std::is_constructible_v<StateRef, Probe&&>);
@@ -54,8 +53,7 @@ void registry_uses_live_references()
                              {Hook::Exit, Id::First}}));
 }
 
-void start_stop_and_restart()
-{
+void start_stop_and_restart() {
     Fixture f;
     HSM_CHECK(!f.machine.current());
     HSM_CHECK(!f.machine.stop());
@@ -78,8 +76,7 @@ void start_stop_and_restart()
                                {Hook::Exit, Id::First}}));
 }
 
-void invalid_initial_ids()
-{
+void invalid_initial_ids() {
     Fixture f;
     HSM_CHECK(!f.machine.start(static_cast<Id>(-1)));
     HSM_CHECK(!f.machine.start(Id::Count));
@@ -89,8 +86,7 @@ void invalid_initial_ids()
     HSM_CHECK(f.machine.stop());
 }
 
-void handled_and_unhandled_events()
-{
+void handled_and_unhandled_events() {
     Fixture f;
     HSM_CHECK(f.machine.start(Id::First));
     f.trace.clear();
@@ -106,8 +102,7 @@ void handled_and_unhandled_events()
     HSM_CHECK(f.machine.stop());
 }
 
-void external_transition_order()
-{
+void external_transition_order() {
     Fixture f;
     HSM_CHECK(f.machine.start(Id::First));
     f.trace.clear();
@@ -122,8 +117,7 @@ void external_transition_order()
     HSM_CHECK(f.machine.stop());
 }
 
-void external_self_transition()
-{
+void external_self_transition() {
     Fixture f;
     HSM_CHECK(f.machine.start(Id::First));
     f.trace.clear();
@@ -138,8 +132,7 @@ void external_self_transition()
     HSM_CHECK(f.machine.stop());
 }
 
-void invalid_transitions_are_rejected()
-{
+void invalid_transitions_are_rejected() {
     Fixture f;
     HSM_CHECK(f.machine.start(Id::First));
     const Reply invalid[] = {{Outcome::Transition, std::nullopt},
@@ -158,8 +151,7 @@ void invalid_transitions_are_rejected()
     HSM_CHECK(f.machine.stop());
 }
 
-void reentrant_operations_are_rejected()
-{
+void reentrant_operations_are_rejected() {
     Fixture f;
     std::optional<Id> published;
     std::size_t observations = 0;
@@ -189,8 +181,7 @@ void reentrant_operations_are_rejected()
 
 } // namespace
 
-int main(int argc, char** argv)
-{
+int main(int argc, char** argv) {
     return hsm_test::run(
         argc, argv,
         {HSM_TEST_CASE(registry_uses_live_references), HSM_TEST_CASE(start_stop_and_restart),

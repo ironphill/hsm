@@ -17,8 +17,7 @@ namespace examples::camera_hierarchical {
 using Machine = hsm::objects::HierarchicalMachine<Id, Event, 5>;
 
 template<class Callback>
-int with_machine(Trace& trace, Callback callback)
-{
+int with_machine(Trace& trace, Callback callback) {
     PreviewState preview{trace};
     RecordingState recording{trace};
     PausedState paused{trace};
@@ -36,8 +35,7 @@ int with_machine(Trace& trace, Callback callback)
 }
 
 // Check sibling transitions and a parent-owned exit without history.
-int run()
-{
+int run() {
     Trace trace;
     return with_machine(trace, [&](Machine& machine) {
         const bool passed =
@@ -61,7 +59,6 @@ int run()
 } // namespace examples::camera_hierarchical
 
 // Run this example's demonstration.
-int main()
-{
+int main() {
     return examples::camera_hierarchical::run();
 }

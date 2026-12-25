@@ -43,8 +43,7 @@ public:
     static bool contains(Id state) noexcept { return static_cast<std::uintmax_t>(state) < N; }
 
     // Return the parent of a node. The root has no parent.
-    std::optional<Id> parent(Id state) const noexcept
-    {
+    std::optional<Id> parent(Id state) const noexcept {
         if (!valid_ || !contains(state)) {
             return std::nullopt;
         }
@@ -52,8 +51,7 @@ public:
     }
 
     // Return the default child. A leaf has no child.
-    std::optional<Id> initial_child(Id state) const noexcept
-    {
+    std::optional<Id> initial_child(Id state) const noexcept {
         if (!valid_ || !contains(state)) {
             return std::nullopt;
         }
@@ -61,8 +59,7 @@ public:
     }
 
     // Find the unique top-level state.
-    std::optional<Id> root() const noexcept
-    {
+    std::optional<Id> root() const noexcept {
         if (valid_) {
             for (std::size_t i = 0; i < N; ++i) {
                 if (!nodes_[i].parent) {
@@ -74,8 +71,7 @@ public:
     }
 
     // Test ancestry, allowing a state to be within itself.
-    bool within(Id state, Id owner) const noexcept
-    {
+    bool within(Id state, Id owner) const noexcept {
         if (!valid_ || !contains(state) || !contains(owner)) {
             return false;
         }
@@ -88,8 +84,7 @@ public:
     }
 
     // Descend from a declared target along ordinary initial links.
-    std::optional<Id> initial_leaf(Id state) const noexcept
-    {
+    std::optional<Id> initial_leaf(Id state) const noexcept {
         if (!valid_ || !contains(state)) {
             return std::nullopt;
         }
@@ -100,8 +95,7 @@ public:
     }
 
     // Find the deepest common proper ancestor for an external transition.
-    std::optional<Id> external_boundary(Id source, Id target) const noexcept
-    {
+    std::optional<Id> external_boundary(Id source, Id target) const noexcept {
         auto left = parent(source);
         auto right = parent(target);
         auto left_depth = depth(left);
@@ -123,8 +117,7 @@ public:
 
 private:
     // Count a state and its ancestors. An absent state has depth zero.
-    std::size_t depth(std::optional<Id> state) const noexcept
-    {
+    std::size_t depth(std::optional<Id> state) const noexcept {
         std::size_t count = 0;
         for (; state; state = parent(*state)) {
             ++count;
@@ -133,8 +126,7 @@ private:
     }
 
     // Check links and defaults, then ensure each parent chain terminates.
-    bool validate() const noexcept
-    {
+    bool validate() const noexcept {
         std::size_t roots = 0;
         for (std::size_t i = 0; i < N; ++i) {
             const auto& node = nodes_[i];

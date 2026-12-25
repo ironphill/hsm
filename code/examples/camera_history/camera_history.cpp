@@ -23,8 +23,7 @@ using CameraNode = hsm::HistoryNode<Camera>;
 
 // Change capture on Begin and Finish.
 hsm::RegionDecision<Capture> select_capture(Capture active, const Product::Configuration&,
-                                            const Event& event, const Context&) noexcept
-{
+                                            const Event& event, const Context&) noexcept {
     if (event != Event::Begin && event != Event::Finish) {
         return {};
     }
@@ -37,8 +36,7 @@ hsm::RegionDecision<Capture> select_capture(Capture active, const Product::Confi
 
 // Put the storage region into Ready when a medium is inserted.
 hsm::RegionDecision<Storage> select_storage(Storage active, const Product::Configuration&,
-                                            const Event& event, const Context&) noexcept
-{
+                                            const Event& event, const Context&) noexcept {
     if (active == Storage::Missing && event == Event::MediumInserted) {
         return {true, hsm::RegionTransition<Storage>{active, Storage::Ready, Storage::Ready}};
     }
@@ -46,16 +44,14 @@ hsm::RegionDecision<Storage> select_storage(Storage active, const Product::Confi
 }
 
 template<class Callback>
-bool with_machine(Context& context, Callback callback)
-{
+bool with_machine(Context& context, Callback callback) {
     Product product{
         context, {Capture::Previewing, select_capture}, {Storage::Missing, select_storage}};
     return callback(product);
 }
 
 // Exercise ordinary entry, H, H*, fallback and history clearing.
-bool test_exclusive_history()
-{
+bool test_exclusive_history() {
     const std::array<CameraNode, static_cast<std::size_t>(Camera::Count)> nodes{
         {{std::nullopt, Camera::Off},
          {Camera::Root, std::nullopt},
@@ -92,8 +88,7 @@ bool test_exclusive_history()
 }
 
 // Restore all region leaves on history entry, then compare with default entry.
-bool test_product_history()
-{
+bool test_product_history() {
     Context context;
     return with_machine(context, [](Product& product) {
         using Result = hsm::DispatchResult;
@@ -116,8 +111,7 @@ bool test_product_history()
 }
 
 // Return a failure code if either history demonstration fails.
-int run()
-{
+int run() {
     if (!test_exclusive_history() || !test_product_history()) {
         return 1;
     }
@@ -131,7 +125,6 @@ int run()
 } // namespace examples::camera_history
 
 // Run this example's demonstration.
-int main()
-{
+int main() {
     return examples::camera_history::run();
 }

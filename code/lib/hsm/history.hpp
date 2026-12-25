@@ -36,8 +36,7 @@ public:
     const Topology<State, N>& topology() const noexcept { return topology_; }
 
     // Record only composites that actually exit. A null boundary exits all.
-    bool record_exits(State leaf, std::optional<State> boundary = {}) noexcept
-    {
+    bool record_exits(State leaf, std::optional<State> boundary = {}) noexcept {
         if (!valid() || !topology_.contains(leaf) || topology_.initial_child(leaf) ||
             (boundary && !topology_.within(leaf, *boundary))) {
             return false;
@@ -55,8 +54,7 @@ public:
 
     // Resolve ordinary, shallow, or deep entry to one concrete leaf.
     std::optional<State> resolve(State owner, HistoryEntry entry,
-                                 std::optional<State> fallback = {}) const noexcept
-    {
+                                 std::optional<State> fallback = {}) const noexcept {
         if (!valid() || !topology_.contains(owner) ||
             (fallback && (*fallback == owner || !topology_.within(*fallback, owner)))) {
             return std::nullopt;
@@ -78,8 +76,7 @@ public:
     }
 
     // Clear one history slot, or every slot beneath its owner.
-    bool clear(State owner, HistoryScope scope = HistoryScope::ThisState) noexcept
-    {
+    bool clear(State owner, HistoryScope scope = HistoryScope::ThisState) noexcept {
         if (!valid() || !topology_.contains(owner)) {
             return false;
         }

@@ -37,8 +37,7 @@ struct EventResult {
 
     // Request a transition, including how a composite target is entered.
     static EventResult go(Id destination, TransitionKind kind = TransitionKind::External,
-                          HistoryEntry entry = HistoryEntry::Initial) noexcept
-    {
+                          HistoryEntry entry = HistoryEntry::Initial) noexcept {
         return {Outcome::Transition, destination, kind, entry};
     }
 };

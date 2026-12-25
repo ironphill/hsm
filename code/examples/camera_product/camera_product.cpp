@@ -19,8 +19,7 @@ using Configuration = CameraProduct::Configuration;
 
 // Refuse to record without storage; stop capture if the medium is removed.
 hsm::RegionDecision<Capture> select_capture(Capture leaf, const Configuration& before,
-                                            const Event& event, const CameraContext&) noexcept
-{
+                                            const Event& event, const CameraContext&) noexcept {
     if (leaf == Capture::Previewing && event == Event::StartClip &&
         std::get<1>(before) == Storage::Ready) {
         return {true, hsm::RegionTransition<Capture>{leaf, Capture::Recording, Capture::Recording}};
@@ -36,8 +35,7 @@ hsm::RegionDecision<Capture> select_capture(Capture leaf, const Configuration& b
 
 // Select storage transitions and consume capture interruption notifications.
 hsm::RegionDecision<Storage> select_storage(Storage leaf, const Configuration&, const Event& event,
-                                            const CameraContext&) noexcept
-{
+                                            const CameraContext&) noexcept {
     if (leaf == Storage::Missing && event == Event::MediumInserted) {
         return {true, hsm::RegionTransition<Storage>{leaf, Storage::Ready, Storage::Ready}};
     }
@@ -49,8 +47,7 @@ hsm::RegionDecision<Storage> select_storage(Storage leaf, const Configuration&, 
 
 // Stop accepting frames before running the transition effects.
 void exit_capture(Capture leaf, const hsm::RegionTransition<Capture>*,
-                  CameraContext& context) noexcept
-{
+                  CameraContext& context) noexcept {
     if (leaf == Capture::Recording) {
         context.log(Action::StopClipFrames);
     }
@@ -58,8 +55,7 @@ void exit_capture(Capture leaf, const hsm::RegionTransition<Capture>*,
 
 // Simulate capture operations and announce an interrupted clip.
 void capture_effect(Capture, const Event& event, const hsm::RegionDecision<Capture>&,
-                    CameraContext& context) noexcept
-{
+                    CameraContext& context) noexcept {
     if (event == Event::FrameReady) {
         context.log(Action::WriteClipFrame);
     } else if (event == Event::MediumRemoved) {
@@ -72,15 +68,13 @@ void capture_effect(Capture, const Event& event, const hsm::RegionDecision<Captu
 
 // Record the capture mode that has just become active.
 void enter_capture(Capture leaf, const hsm::RegionTransition<Capture>*,
-                   CameraContext& context) noexcept
-{
+                   CameraContext& context) noexcept {
     context.log(leaf == Capture::Recording ? Action::OpenClip : Action::ShowPreview);
 }
 
 // Announce lost storage or flag an interrupted clip for recovery.
 void storage_effect(Storage, const Event& event, const hsm::RegionDecision<Storage>&,
-                    CameraContext& context) noexcept
-{
+                    CameraContext& context) noexcept {
     if (event == Event::ClipInterrupted) {
         context.log(Action::FlagClipForRecovery);
     } else if (event == Event::MediumRemoved) {
@@ -90,14 +84,12 @@ void storage_effect(Storage, const Event& event, const hsm::RegionDecision<Stora
 
 // Record the storage mode that has just become active.
 void enter_storage(Storage leaf, const hsm::RegionTransition<Storage>*,
-                   CameraContext& context) noexcept
-{
+                   CameraContext& context) noexcept {
     context.log(leaf == Storage::Ready ? Action::StorageReady : Action::StorageMissing);
 }
 
 template<class Callback>
-int with_machine(CameraContext& context, Callback callback)
-{
+int with_machine(CameraContext& context, Callback callback) {
     CameraProduct product{
         context,
         {Capture::Previewing, select_capture, exit_capture, capture_effect, enter_capture},
@@ -107,8 +99,7 @@ int with_machine(CameraContext& context, Callback callback)
 
 // Drain posted events in order and reject overflow or sustained event cycles.
 std::optional<hsm::DispatchResult>
-dispatch_with_followups(CameraProduct& product, CameraContext& context, Event event) noexcept
-{
+dispatch_with_followups(CameraProduct& product, CameraContext& context, Event event) noexcept {
     if (context.broadcast_failed) {
         return std::nullopt;
     }
@@ -128,8 +119,7 @@ dispatch_with_followups(CameraProduct& product, CameraContext& context, Event ev
 }
 
 // Check initial, targetless, two-region, and internal broadcast steps.
-int run()
-{
+int run() {
     CameraContext context;
     return with_machine(context, [&](CameraProduct& product) {
         using Result = hsm::DispatchResult;
@@ -172,7 +162,6 @@ int run()
 } // namespace examples::camera_product
 
 // Run this example's demonstration.
-int main()
-{
+int main() {
     return examples::camera_product::run();
 }

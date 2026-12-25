@@ -11,8 +11,7 @@ namespace examples::camera_flat {
 using Machine = hsm::objects::FlatMachine<Id, Event, 2>;
 
 template<class Callback>
-int with_machine(Trace& trace, Callback callback)
-{
+int with_machine(Trace& trace, Callback callback) {
     PreviewState preview{trace};
     FlatRecordingState recording{trace};
     Machine machine{{preview, recording}};
@@ -20,8 +19,7 @@ int with_machine(Trace& trace, Callback callback)
 }
 
 // Check the two-state camera and its flat lifecycle trace.
-int run()
-{
+int run() {
     Trace trace;
     return with_machine(trace, [&](Machine& machine) {
         const bool passed =
@@ -45,7 +43,6 @@ int run()
 } // namespace examples::camera_flat
 
 // Run this example's demonstration.
-int main()
-{
+int main() {
     return examples::camera_flat::run();
 }

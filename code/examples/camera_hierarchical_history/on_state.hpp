@@ -10,9 +10,8 @@ namespace examples::camera_hierarchical_history {
 class OnState final : public CameraState {
 public:
     // Keep power on while any descendant is active.
-    explicit OnState(Trace& trace) noexcept : CameraState(trace, Action::PowerOn, Action::PowerDown)
-    {
-    }
+    explicit OnState(Trace& trace) noexcept
+        : CameraState(trace, Action::PowerOn, Action::PowerDown) {}
 
     OnState(const OnState&) = default;
     OnState(OnState&&) = default;
@@ -21,8 +20,7 @@ public:
     ~OnState() override = default;
 
     // Allow PowerOff from any operating state.
-    Reply handle(const Event& event) noexcept override
-    {
+    Reply handle(const Event& event) noexcept override {
         return event == Event::PowerOff ? Reply::go(Id::Off) : Reply::unhandled();
     }
 };

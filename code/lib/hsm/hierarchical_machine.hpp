@@ -22,14 +22,11 @@ public:
 
     // Use ordinary entry with a validated model and no history storage.
     HierarchicalMachine(const Topology<Id, N>& model, Registry states) noexcept
-        : model_(model), states_(states)
-    {
-    }
+        : model_(model), states_(states) {}
 
     // Reuse the history helper's model so the two tables cannot disagree.
     HierarchicalMachine(History<Id, N>& history, Registry states) noexcept
-        : HierarchicalMachine(history.topology(), states)
-    {
+        : HierarchicalMachine(history.topology(), states) {
         history_ = &history;
     }
 
@@ -42,8 +39,7 @@ public:
     ~HierarchicalMachine() = default;
 
     // Enter the root and its initial descendants.
-    bool start() noexcept
-    {
+    bool start() noexcept {
         const auto root = model_.root();
         if (!root || leaf_ || busy_) {
             return false;
@@ -60,8 +56,7 @@ public:
     }
 
     // Save the outgoing history, exit the active path, and deactivate.
-    bool stop() noexcept
-    {
+    bool stop() noexcept {
         if (!leaf_ || busy_) {
             return false;
         }
@@ -79,8 +74,7 @@ public:
     std::optional<Id> active_leaf() const noexcept { return leaf_; }
 
     // Offer an event to the leaf and then to its ancestors.
-    DispatchResult dispatch(const Event& event) noexcept
-    {
+    DispatchResult dispatch(const Event& event) noexcept {
         if (!leaf_ || busy_) {
             return DispatchResult::InactiveOrBusy;
         }
@@ -95,8 +89,7 @@ private:
     State<Id, Event>& state(Id id) const noexcept { return *states_[static_cast<std::size_t>(id)]; }
 
     // Walk upward until a state consumes the event or requests a change.
-    DispatchResult dispatch_path(const Event& event) noexcept
-    {
+    DispatchResult dispatch_path(const Event& event) noexcept {
         for (auto source = leaf_; source; source = model_.parent(*source)) {
             const auto reply = state(*source).handle(event);
             switch (reply.outcome) {
@@ -112,8 +105,8 @@ private:
     }
 
     // Validate a request and execute the selected transition in three phases.
-    DispatchResult transition(Id source, const Event& event, const EventResult<Id>& reply) noexcept
-    {
+    DispatchResult transition(Id source, const Event& event,
+                              const EventResult<Id>& reply) noexcept {
         if (!reply.target || !model_.contains(*reply.target)) {
             return DispatchResult::InvalidTransition;
         }
@@ -143,8 +136,7 @@ private:
 
     // Remember exited composites, then choose the actual destination leaf.
     std::optional<Id> resolve_entry(Id target, std::optional<Id> boundary,
-                                    HistoryEntry entry) noexcept
-    {
+                                    HistoryEntry entry) noexcept {
         if (history_ && !history_->record_exits(*leaf_, boundary)) {
             return std::nullopt;
         }
@@ -153,16 +145,14 @@ private:
     }
 
     // Exit descendants from the old leaf up to the retained boundary.
-    void exit_path(std::optional<Id> boundary) noexcept
-    {
+    void exit_path(std::optional<Id> boundary) noexcept {
         for (auto id = leaf_; id != boundary; id = model_.parent(*id)) {
             state(*id).on_exit();
         }
     }
 
     // Enter descendants from the boundary down to the resolved leaf.
-    void enter_path(Id next, std::optional<Id> boundary) noexcept
-    {
+    void enter_path(Id next, std::optional<Id> boundary) noexcept {
         std::array<Id, N> path;
         std::size_t count = 0;
         for (std::optional<Id> id = next; id != boundary; id = model_.parent(*id)) {

@@ -11,8 +11,7 @@ namespace examples::camera_hierarchical_history {
 namespace {
 
 // Translate a stored action to its display label.
-const char* action_name(Action action) noexcept
-{
+const char* action_name(Action action) noexcept {
     switch (action) {
     case Action::None:
         return "";
@@ -42,8 +41,7 @@ const char* action_name(Action action) noexcept
 
 } // namespace
 
-void Trace::add(Action action) noexcept
-{
+void Trace::add(Action action) noexcept {
     if (action == Action::None) {
         return;
     }
@@ -54,20 +52,17 @@ void Trace::add(Action action) noexcept
     actions_[size_++] = action;
 }
 
-bool Trace::matches(std::initializer_list<Action> expected) const noexcept
-{
+bool Trace::matches(std::initializer_list<Action> expected) const noexcept {
     return !overflow_ && size_ == expected.size() &&
            std::equal(expected.begin(), expected.end(), actions_.begin());
 }
 
-void Trace::clear() noexcept
-{
+void Trace::clear() noexcept {
     size_ = 0;
     overflow_ = false;
 }
 
-void Trace::print(std::string_view title) const
-{
+void Trace::print(std::string_view title) const {
     std::cout << title << '\n';
     for (std::size_t i = 0; i < size_; ++i) {
         std::cout << "  " << action_name(actions_[i]) << '\n';

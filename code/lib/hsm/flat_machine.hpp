@@ -33,8 +33,7 @@ public:
     ~FlatMachine() = default;
 
     // Enter the application-selected initial state.
-    bool start(Id initial) noexcept
-    {
+    bool start(Id initial) noexcept {
         if (current_ || busy_ || !valid_id(initial)) {
             return false;
         }
@@ -46,8 +45,7 @@ public:
     }
 
     // Exit the current state and mark the machine inactive.
-    bool stop() noexcept
-    {
+    bool stop() noexcept {
         if (!current_ || busy_) {
             return false;
         }
@@ -62,8 +60,7 @@ public:
     std::optional<Id> current() const noexcept { return current_; }
 
     // Dispatch to just the current state and apply a valid transition.
-    DispatchResult dispatch(const Event& event) noexcept
-    {
+    DispatchResult dispatch(const Event& event) noexcept {
         if (!current_ || busy_) {
             return DispatchResult::InactiveOrBusy;
         }
@@ -79,15 +76,13 @@ private:
     static bool valid_id(Id id) noexcept { return static_cast<std::uintmax_t>(id) < N; }
 
     // Access a state whose ID has already been validated.
-    State<Id, Event>& state(Id id) const noexcept
-    {
+    State<Id, Event>& state(Id id) const noexcept {
         return states_[static_cast<std::size_t>(id)].get();
     }
 
     // Complete a flat step using exit, transition action, then entry.
     DispatchResult apply(State<Id, Event>& source, const Event& event,
-                         const EventResult<Id>& reply) noexcept
-    {
+                         const EventResult<Id>& reply) noexcept {
         if (reply.outcome == Outcome::Unhandled) {
             return DispatchResult::Unhandled;
         }

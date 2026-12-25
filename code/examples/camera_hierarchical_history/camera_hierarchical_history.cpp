@@ -22,8 +22,7 @@ using Machine = hsm::objects::HierarchicalMachine<Id, Event, 7>;
 using CameraHistory = hsm::History<Id, 7>;
 
 template<class Callback>
-bool with_machine(Trace& trace, Callback callback)
-{
+bool with_machine(Trace& trace, Callback callback) {
     PreviewState preview{trace};
     RecordingState recording{trace};
     PausedState paused{trace};
@@ -46,8 +45,7 @@ bool with_machine(Trace& trace, Callback callback)
 
 // Check a history return after powering off from Paused.
 bool run_history(std::string_view title, Event restore, Id expected_leaf,
-                 std::initializer_list<Action> expected_entries)
-{
+                 std::initializer_list<Action> expected_entries) {
     Trace trace;
     return with_machine(trace, [&](Machine& machine) {
         const bool prepared =
@@ -73,8 +71,7 @@ bool run_history(std::string_view title, Event restore, Id expected_leaf,
 }
 
 // Compare ordinary, shallow-history, and deep-history entry.
-int run()
-{
+int run() {
     if (!run_history("Normal return", Event::PowerOn, Id::Previewing,
                      {Action::PowerOn, Action::ShowPreview}) ||
         !run_history("Shallow history", Event::ResumeShallow, Id::Recording,
@@ -89,7 +86,6 @@ int run()
 } // namespace examples::camera_hierarchical_history
 
 // Run this example's demonstration.
-int main()
-{
+int main() {
     return examples::camera_hierarchical_history::run();
 }

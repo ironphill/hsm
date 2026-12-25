@@ -20,8 +20,7 @@ using Machine = hsm::objects::HierarchicalMachine<Id, Event, 5>;
 
 // Start recording when storage is ready and return to preview if it is removed.
 hsm::RegionDecision<Capture> select_capture(Capture active, const Configuration& before,
-                                            const Event& event, const Trace&) noexcept
-{
+                                            const Event& event, const Trace&) noexcept {
     if (active == Capture::Previewing && event == Event::StartClip &&
         std::get<Storage>(before) == Storage::Ready) {
         return {true,
@@ -36,8 +35,7 @@ hsm::RegionDecision<Capture> select_capture(Capture active, const Configuration&
 
 // Track insertion and removal of the storage medium.
 hsm::RegionDecision<Storage> select_storage(Storage active, const Configuration&,
-                                            const Event& event, const Trace&) noexcept
-{
+                                            const Event& event, const Trace&) noexcept {
     if (active == Storage::Missing && event == Event::MediumInserted) {
         return {true, hsm::RegionTransition<Storage>{active, Storage::Ready, Storage::Ready}};
     }
@@ -48,40 +46,39 @@ hsm::RegionDecision<Storage> select_storage(Storage active, const Configuration&
 }
 
 // Log capture startup when the outer machine enters Live.
-void enter_capture(Capture, const hsm::RegionTransition<Capture>* transition, Trace& trace) noexcept
-{
+void enter_capture(Capture, const hsm::RegionTransition<Capture>* transition,
+                   Trace& trace) noexcept {
     if (!transition) {
         trace.add(Action::EnterCapture);
     }
 }
 
 // Log storage startup when the outer machine enters Live.
-void enter_storage(Storage, const hsm::RegionTransition<Storage>* transition, Trace& trace) noexcept
-{
+void enter_storage(Storage, const hsm::RegionTransition<Storage>* transition,
+                   Trace& trace) noexcept {
     if (!transition) {
         trace.add(Action::EnterStorage);
     }
 }
 
 // Log capture shutdown when the outer machine exits Live.
-void exit_capture(Capture, const hsm::RegionTransition<Capture>* transition, Trace& trace) noexcept
-{
+void exit_capture(Capture, const hsm::RegionTransition<Capture>* transition,
+                  Trace& trace) noexcept {
     if (!transition) {
         trace.add(Action::ExitCapture);
     }
 }
 
 // Log storage shutdown when the outer machine exits Live.
-void exit_storage(Storage, const hsm::RegionTransition<Storage>* transition, Trace& trace) noexcept
-{
+void exit_storage(Storage, const hsm::RegionTransition<Storage>* transition,
+                  Trace& trace) noexcept {
     if (!transition) {
         trace.add(Action::ExitStorage);
     }
 }
 
 template<class Callback>
-int with_machine(Trace& trace, Callback callback)
-{
+int with_machine(Trace& trace, Callback callback) {
     Product product{trace,
                     {Capture::Previewing, select_capture, exit_capture, nullptr, enter_capture},
                     {Storage::Missing, select_storage, exit_storage, nullptr, enter_storage}};
@@ -102,8 +99,7 @@ int with_machine(Trace& trace, Callback callback)
 }
 
 // Check independent region transitions, their joint update, and outer lifecycle order.
-int run()
-{
+int run() {
     Trace trace;
     return with_machine(trace, [&](Machine& machine, Product& product, LiveState& live) {
         const Configuration defaults{Capture::Previewing, Storage::Missing};
@@ -147,7 +143,6 @@ int run()
 } // namespace examples::camera_hierarchical_product
 
 // Run this example's demonstration.
-int main()
-{
+int main() {
     return examples::camera_hierarchical_product::run();
 }

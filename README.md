@@ -4,6 +4,8 @@
 # Implementing Hierarchical State Machines in C++17
 
 [![C++ tests](https://github.com/ironphill/hsm/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/ironphill/hsm/actions/workflows/ci.yml)
+[![Code coverage](https://codecov.io/gh/ironphill/hsm/branch/master/graph/badge.svg)](https://app.codecov.io/gh/ironphill/hsm)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 This lightweight, header-only C++17 library implements flat and hierarchical state machines (HSMs). It depends only on the C++17 standard library.
 
@@ -15,6 +17,7 @@ In a hierarchical state machine, related states can share event handlers and res
 - [Quick example](#quick-example)
 - [Build and test](#build-and-test)
   - [Visual Studio Code](#visual-studio-code)
+  - [Code coverage](#code-coverage)
 - [Integrating the library](#integrating-the-library)
 - [Reference examples](#reference-examples)
 - [Documentation](#documentation)
@@ -100,6 +103,24 @@ The [workspace tasks](.vscode/tasks.json) configure and build the project automa
 | `HSM: Test (Debug)` / `HSM: Test (Release)` | Build the project and run the full CTest suite. |
 
 The tasks keep their build files in `code/build/vscode/debug` and `code/build/vscode/release`. Both directories are ignored by Git. The integrated terminal shows build messages, camera action traces, and test results.
+
+### Code coverage
+
+The Ubuntu coverage job runs all examples and tests with GCC coverage instrumentation. It publishes coverage of the library headers in `code/lib/hsm/` to [Codecov](https://app.codecov.io/gh/ironphill/hsm).
+
+The upload uses GitHub Actions OIDC authentication for pushes and pull requests within the upstream repository. Public fork pull requests use tokenless uploads. Standalone forks and Dependabot runs generate the coverage report without uploading it.
+
+To generate the same report locally on Linux, install GCC, its matching `gcov`, and `gcovr`. Run these commands from the repository root using a fresh coverage build directory.
+
+```sh
+cmake -S code -B code/build/coverage -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=g++ -DHSM_ENABLE_COVERAGE=ON
+cmake --build code/build/coverage --parallel
+ctest --test-dir code/build/coverage --parallel 1 --output-on-failure --no-tests=error
+gcovr --root . --filter '^code/lib/hsm/' --cobertura-pretty \
+    --cobertura code/build/coverage/coverage.xml --print-summary code/build/coverage
+```
+
+Coverage instrumentation is opt-in and supports GCC and Clang with the GNU-style driver. The ordinary library and build require no coverage tools.
 
 ## Integrating the library
 

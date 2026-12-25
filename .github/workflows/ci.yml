@@ -51,3 +51,42 @@ jobs:
 
       - name: Run CTest
         run: ctest --test-dir code/build/ci -C ${{ matrix.configuration }} --parallel 4 --output-on-failure --no-tests=error
+
+  coverage:
+    name: HSM library coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Configure GCC coverage
+        run: cmake -S code -B code/build/coverage -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=g++ -DHSM_ENABLE_COVERAGE=ON
+
+      - name: Build
+        run: cmake --build code/build/coverage --parallel 4
+
+      - name: Run CTest with coverage
+        run: ctest --test-dir code/build/coverage -C Debug --parallel 1 --output-on-failure --no-tests=error
+
+      - name: Generate library coverage report
+        run: |
+          pipx run --spec gcovr==8.9 gcovr --root . --filter '^code/lib/hsm/' \
+            --cobertura-pretty --cobertura code/build/coverage/coverage.xml \
+            --print-summary code/build/coverage
+
+      - name: Upload coverage to Codecov
+        if: github.repository == 'ironphill/hsm' && github.actor != 'dependabot[bot]'
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          files: code/build/coverage/coverage.xml
+          disable_search: true
+          use_oidc: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+          fail_ci_if_error: true

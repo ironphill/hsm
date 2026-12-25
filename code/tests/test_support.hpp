@@ -75,6 +75,6 @@ private:
 } // namespace hsm_test
 
 // Keep checks enabled under NDEBUG and include the expression in CTest output.
-#define HSM_CHECK(...) \
+#define HSM_CHECK(...)                                                                             \
     ::hsm_test::check(static_cast<bool>((__VA_ARGS__)), #__VA_ARGS__, __FILE__, __LINE__)
 #define HSM_TEST_CASE(function) {#function, &function}

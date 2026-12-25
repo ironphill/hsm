@@ -72,8 +72,10 @@ void start_stop_and_restart()
     HSM_CHECK(f.machine.start(Id::First));
     HSM_CHECK(f.machine.current() == Id::First);
     HSM_CHECK(f.machine.stop());
-    HSM_CHECK(f.trace.matches({{Hook::Entry, Id::Second}, {Hook::Exit, Id::Second},
-                               {Hook::Entry, Id::First}, {Hook::Exit, Id::First}}));
+    HSM_CHECK(f.trace.matches({{Hook::Entry, Id::Second},
+                               {Hook::Exit, Id::Second},
+                               {Hook::Entry, Id::First},
+                               {Hook::Exit, Id::First}}));
 }
 
 void invalid_initial_ids()
@@ -99,8 +101,8 @@ void handled_and_unhandled_events()
     f.first.reply = Reply::handled();
     HSM_CHECK(f.machine.dispatch(Event::Nested) == DispatchResult::Handled);
     HSM_CHECK(f.machine.current() == Id::First);
-    HSM_CHECK(f.trace.matches({{Hook::Handle, Id::First, Event::Step},
-                               {Hook::Handle, Id::First, Event::Nested}}));
+    HSM_CHECK(f.trace.matches(
+        {{Hook::Handle, Id::First, Event::Step}, {Hook::Handle, Id::First, Event::Nested}}));
     HSM_CHECK(f.machine.stop());
 }
 
@@ -140,14 +142,12 @@ void invalid_transitions_are_rejected()
 {
     Fixture f;
     HSM_CHECK(f.machine.start(Id::First));
-    const Reply invalid[] = {
-        {Outcome::Transition, std::nullopt},
-        Reply::go(static_cast<Id>(-1)),
-        Reply::go(Id::Count),
-        Reply::go(Id::Second, TransitionKind::Local),
-        Reply::go(Id::Second, TransitionKind::External, HistoryEntry::Shallow),
-        Reply::go(Id::Second, TransitionKind::External, HistoryEntry::Deep)
-    };
+    const Reply invalid[] = {{Outcome::Transition, std::nullopt},
+                             Reply::go(static_cast<Id>(-1)),
+                             Reply::go(Id::Count),
+                             Reply::go(Id::Second, TransitionKind::Local),
+                             Reply::go(Id::Second, TransitionKind::External, HistoryEntry::Shallow),
+                             Reply::go(Id::Second, TransitionKind::External, HistoryEntry::Deep)};
     for (const auto& reply : invalid) {
         f.trace.clear();
         f.first.reply = reply;
@@ -191,14 +191,11 @@ void reentrant_operations_are_rejected()
 
 int main(int argc, char** argv)
 {
-    return hsm_test::run(argc, argv, {
-        HSM_TEST_CASE(registry_uses_live_references),
-        HSM_TEST_CASE(start_stop_and_restart),
-        HSM_TEST_CASE(invalid_initial_ids),
-        HSM_TEST_CASE(handled_and_unhandled_events),
-        HSM_TEST_CASE(external_transition_order),
-        HSM_TEST_CASE(external_self_transition),
-        HSM_TEST_CASE(invalid_transitions_are_rejected),
-        HSM_TEST_CASE(reentrant_operations_are_rejected)
-    });
+    return hsm_test::run(
+        argc, argv,
+        {HSM_TEST_CASE(registry_uses_live_references), HSM_TEST_CASE(start_stop_and_restart),
+         HSM_TEST_CASE(invalid_initial_ids), HSM_TEST_CASE(handled_and_unhandled_events),
+         HSM_TEST_CASE(external_transition_order), HSM_TEST_CASE(external_self_transition),
+         HSM_TEST_CASE(invalid_transitions_are_rejected),
+         HSM_TEST_CASE(reentrant_operations_are_rejected)});
 }

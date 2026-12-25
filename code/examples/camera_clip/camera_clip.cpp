@@ -10,24 +10,21 @@
 
 namespace examples::camera_clip {
 
-constexpr std::array scenario{
-    Step{E::StartClip, Status::Transitioned, S::Preparing},
-    Step{E::EncoderReady, Status::Transitioned, S::Recording},
-    Step{E::FrameReady, Status::Handled, S::Recording},
-    Step{E::PauseRequested, Status::Transitioned, S::Paused},
-    Step{E::FrameReady, Status::Handled, S::Paused},
-    Step{E::EncoderFault, Status::Transitioned, S::CameraFault},
-    Step{E::ResetFault, Status::Transitioned, S::Previewing}
-};
+constexpr std::array scenario{Step{E::StartClip, Status::Transitioned, S::Preparing},
+                              Step{E::EncoderReady, Status::Transitioned, S::Recording},
+                              Step{E::FrameReady, Status::Handled, S::Recording},
+                              Step{E::PauseRequested, Status::Transitioned, S::Paused},
+                              Step{E::FrameReady, Status::Handled, S::Paused},
+                              Step{E::EncoderFault, Status::Transitioned, S::CameraFault},
+                              Step{E::ResetFault, Status::Transitioned, S::Previewing}};
 
 template<class Callback>
 int with_machine(Callback callback)
 {
-    std::array<ClipState, state_count> states{
-        ClipState{S::Recorder}, ClipState{S::Previewing}, ClipState{S::ClipSession},
-        ClipState{S::Preparing}, ClipState{S::Recording}, ClipState{S::Paused},
-        ClipState{S::CameraFault}
-    };
+    std::array<ClipState, state_count> states{ClipState{S::Recorder},    ClipState{S::Previewing},
+                                              ClipState{S::ClipSession}, ClipState{S::Preparing},
+                                              ClipState{S::Recording},   ClipState{S::Paused},
+                                              ClipState{S::CameraFault}};
     Machine::Registry registry{};
     for (std::size_t i = 0; i < states.size(); ++i) {
         registry[i] = &states[i];
@@ -45,8 +42,7 @@ int run()
             return 1;
         }
         for (const auto& step : scenario) {
-            if (machine.dispatch(step.event) != step.result ||
-                machine.active_leaf() != step.leaf) {
+            if (machine.dispatch(step.event) != step.result || machine.active_leaf() != step.leaf) {
                 machine.stop();
                 return 1;
             }

@@ -14,13 +14,20 @@ namespace {
 const char* action_name(Action action) noexcept
 {
     switch (action) {
-    case Action::None: return "";
-    case Action::PowerOn: return "Power on";
-    case Action::PowerDown: return "Power down";
-    case Action::EnterCapture: return "Enter capture region";
-    case Action::ExitCapture: return "Exit capture region";
-    case Action::EnterStorage: return "Enter storage region";
-    case Action::ExitStorage: return "Exit storage region";
+    case Action::None:
+        return "";
+    case Action::PowerOn:
+        return "Power on";
+    case Action::PowerDown:
+        return "Power down";
+    case Action::EnterCapture:
+        return "Enter capture region";
+    case Action::ExitCapture:
+        return "Exit capture region";
+    case Action::EnterStorage:
+        return "Enter storage region";
+    case Action::ExitStorage:
+        return "Exit storage region";
     }
     return "Unknown action";
 }

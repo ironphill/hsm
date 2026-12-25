@@ -14,17 +14,28 @@ namespace {
 const char* action_name(Action action) noexcept
 {
     switch (action) {
-    case Action::None: return "";
-    case Action::ShowPreview: return "Show preview";
-    case Action::OpenClip: return "Open file and start encoder";
-    case Action::CloseClip: return "Stop encoder and close file";
-    case Action::WriteFrame: return "Write frame";
-    case Action::EnableFrameWrites: return "Enable frame writes";
-    case Action::SuspendFrameWrites: return "Suspend frame writes";
-    case Action::ShowPaused: return "Show paused indicator";
-    case Action::FinishClip: return "Finish clip";
-    case Action::PowerOn: return "Power on";
-    case Action::PowerDown: return "Power down";
+    case Action::None:
+        return "";
+    case Action::ShowPreview:
+        return "Show preview";
+    case Action::OpenClip:
+        return "Open file and start encoder";
+    case Action::CloseClip:
+        return "Stop encoder and close file";
+    case Action::WriteFrame:
+        return "Write frame";
+    case Action::EnableFrameWrites:
+        return "Enable frame writes";
+    case Action::SuspendFrameWrites:
+        return "Suspend frame writes";
+    case Action::ShowPaused:
+        return "Show paused indicator";
+    case Action::FinishClip:
+        return "Finish clip";
+    case Action::PowerOn:
+        return "Power on";
+    case Action::PowerDown:
+        return "Power down";
     }
     return "Unknown action";
 }

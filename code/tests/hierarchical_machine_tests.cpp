@@ -30,10 +30,9 @@ using Reply = Probe::Reply;
 struct States {
     hsm_test::Trace<Probe::Call> trace;
     std::array<Probe, state_count> objects{
-        Probe{Id::Root, trace}, Probe{Id::Online, trace}, Probe{Id::Idle, trace},
+        Probe{Id::Root, trace},    Probe{Id::Online, trace},    Probe{Id::Idle, trace},
         Probe{Id::Session, trace}, Probe{Id::Recording, trace}, Probe{Id::Paused, trace},
-        Probe{Id::Offline, trace}, Probe{Id::Standby, trace}, Probe{Id::Service, trace}
-    };
+        Probe{Id::Offline, trace}, Probe{Id::Standby, trace},   Probe{Id::Service, trace}};
 
     Probe& operator[](Id id) noexcept { return objects[static_cast<std::size_t>(id)]; }
 
@@ -98,9 +97,8 @@ void start_stop_and_restart()
     f.states.trace.clear();
     HSM_CHECK(f.machine.start());
     HSM_CHECK(f.machine.active_leaf() == Id::Idle);
-    HSM_CHECK(f.states.trace.matches({{Hook::Entry, Id::Root},
-                                      {Hook::Entry, Id::Online},
-                                      {Hook::Entry, Id::Idle}}));
+    HSM_CHECK(f.states.trace.matches(
+        {{Hook::Entry, Id::Root}, {Hook::Entry, Id::Online}, {Hook::Entry, Id::Idle}}));
     HSM_CHECK(f.machine.stop());
 }
 
@@ -291,8 +289,8 @@ void invalid_local_transitions_are_rejected()
         f.states[Id::Online].reply = Reply::go(target, TransitionKind::Local);
         HSM_CHECK(f.machine.dispatch(Event::Step) == DispatchResult::InvalidTransition);
         HSM_CHECK(f.machine.active_leaf() == Id::Idle);
-        HSM_CHECK(f.states.trace.matches({{Hook::Handle, Id::Idle, Event::Step},
-                                          {Hook::Handle, Id::Online, Event::Step}}));
+        HSM_CHECK(f.states.trace.matches(
+            {{Hook::Handle, Id::Idle, Event::Step}, {Hook::Handle, Id::Online, Event::Step}}));
     }
     HSM_CHECK(f.machine.stop());
 }
@@ -301,12 +299,10 @@ void invalid_transition_preserves_active_path()
 {
     Fixture f;
     HSM_CHECK(f.machine.start());
-    const Reply invalid[] = {
-        {Outcome::Transition, std::nullopt},
-        Reply::go(static_cast<Id>(-1)),
-        Reply::go(Id::Count),
-        Reply::go(Id::Session, TransitionKind::External, HistoryEntry::Deep)
-    };
+    const Reply invalid[] = {{Outcome::Transition, std::nullopt},
+                             Reply::go(static_cast<Id>(-1)),
+                             Reply::go(Id::Count),
+                             Reply::go(Id::Session, TransitionKind::External, HistoryEntry::Deep)};
     f.states[Id::Online].reply = Reply::go(Id::Offline);
     for (const auto& reply : invalid) {
         f.states.trace.clear();
@@ -346,11 +342,9 @@ void history_entry_restores_requested_depth()
         HistoryEntry entry;
         Id leaf;
     };
-    constexpr Expectation expectations[] = {
-        {HistoryEntry::Initial, Id::Idle},
-        {HistoryEntry::Shallow, Id::Recording},
-        {HistoryEntry::Deep, Id::Paused}
-    };
+    constexpr Expectation expectations[] = {{HistoryEntry::Initial, Id::Idle},
+                                            {HistoryEntry::Shallow, Id::Recording},
+                                            {HistoryEntry::Deep, Id::Paused}};
     for (const auto& expected : expectations) {
         HistoryFixture f;
         HSM_CHECK(f.machine.start());
@@ -359,26 +353,28 @@ void history_entry_restores_requested_depth()
         HSM_CHECK(f.machine.dispatch(Event::Step) == DispatchResult::Transitioned);
         HSM_CHECK(f.machine.active_leaf() == Id::Standby);
         f.states.trace.clear();
-        f.states[Id::Standby].reply = Reply::go(Id::Online, TransitionKind::External,
-                                               expected.entry);
+        f.states[Id::Standby].reply =
+            Reply::go(Id::Online, TransitionKind::External, expected.entry);
 
         HSM_CHECK(f.machine.dispatch(Event::Step) == DispatchResult::Transitioned);
         HSM_CHECK(f.machine.active_leaf() == expected.leaf);
         if (expected.entry == HistoryEntry::Initial) {
-            HSM_CHECK(f.states.trace.matches({{Hook::Handle, Id::Standby, Event::Step},
-                                             {Hook::Exit, Id::Standby},
-                                             {Hook::Exit, Id::Offline},
-                                             {Hook::Transition, Id::Standby, Event::Step, Id::Online},
-                                             {Hook::Entry, Id::Online},
-                                             {Hook::Entry, Id::Idle}}));
+            HSM_CHECK(
+                f.states.trace.matches({{Hook::Handle, Id::Standby, Event::Step},
+                                        {Hook::Exit, Id::Standby},
+                                        {Hook::Exit, Id::Offline},
+                                        {Hook::Transition, Id::Standby, Event::Step, Id::Online},
+                                        {Hook::Entry, Id::Online},
+                                        {Hook::Entry, Id::Idle}}));
         } else {
-            HSM_CHECK(f.states.trace.matches({{Hook::Handle, Id::Standby, Event::Step},
-                                             {Hook::Exit, Id::Standby},
-                                             {Hook::Exit, Id::Offline},
-                                             {Hook::Transition, Id::Standby, Event::Step, Id::Online},
-                                             {Hook::Entry, Id::Online},
-                                             {Hook::Entry, Id::Session},
-                                             {Hook::Entry, expected.leaf}}));
+            HSM_CHECK(
+                f.states.trace.matches({{Hook::Handle, Id::Standby, Event::Step},
+                                        {Hook::Exit, Id::Standby},
+                                        {Hook::Exit, Id::Offline},
+                                        {Hook::Transition, Id::Standby, Event::Step, Id::Online},
+                                        {Hook::Entry, Id::Online},
+                                        {Hook::Entry, Id::Session},
+                                        {Hook::Entry, expected.leaf}}));
         }
         HSM_CHECK(f.machine.stop());
     }
@@ -449,25 +445,22 @@ void reentrant_operations_are_rejected()
 
 int main(int argc, char** argv)
 {
-    return hsm_test::run(argc, argv, {
-        HSM_TEST_CASE(start_stop_and_restart),
-        HSM_TEST_CASE(rejects_invalid_model),
-        HSM_TEST_CASE(rejects_incomplete_registry),
-        HSM_TEST_CASE(leaf_can_handle_without_bubbling),
-        HSM_TEST_CASE(unhandled_event_bubbles_to_root),
-        HSM_TEST_CASE(parent_transition_exits_active_branch),
-        HSM_TEST_CASE(composite_target_enters_default_child),
-        HSM_TEST_CASE(sibling_transition_retains_common_parent),
-        HSM_TEST_CASE(external_self_transition),
-        HSM_TEST_CASE(external_composite_to_descendant),
-        HSM_TEST_CASE(local_transition_retains_declaring_composite),
-        HSM_TEST_CASE(local_transition_enters_nested_defaults),
-        HSM_TEST_CASE(invalid_local_transitions_are_rejected),
-        HSM_TEST_CASE(invalid_transition_preserves_active_path),
-        HSM_TEST_CASE(root_transition_reenters_root),
-        HSM_TEST_CASE(history_entry_restores_requested_depth),
-        HSM_TEST_CASE(history_entry_rejects_leaf_target),
-        HSM_TEST_CASE(shutdown_records_history),
-        HSM_TEST_CASE(reentrant_operations_are_rejected)
-    });
+    return hsm_test::run(
+        argc, argv,
+        {HSM_TEST_CASE(start_stop_and_restart), HSM_TEST_CASE(rejects_invalid_model),
+         HSM_TEST_CASE(rejects_incomplete_registry),
+         HSM_TEST_CASE(leaf_can_handle_without_bubbling),
+         HSM_TEST_CASE(unhandled_event_bubbles_to_root),
+         HSM_TEST_CASE(parent_transition_exits_active_branch),
+         HSM_TEST_CASE(composite_target_enters_default_child),
+         HSM_TEST_CASE(sibling_transition_retains_common_parent),
+         HSM_TEST_CASE(external_self_transition), HSM_TEST_CASE(external_composite_to_descendant),
+         HSM_TEST_CASE(local_transition_retains_declaring_composite),
+         HSM_TEST_CASE(local_transition_enters_nested_defaults),
+         HSM_TEST_CASE(invalid_local_transitions_are_rejected),
+         HSM_TEST_CASE(invalid_transition_preserves_active_path),
+         HSM_TEST_CASE(root_transition_reenters_root),
+         HSM_TEST_CASE(history_entry_restores_requested_depth),
+         HSM_TEST_CASE(history_entry_rejects_leaf_target), HSM_TEST_CASE(shutdown_records_history),
+         HSM_TEST_CASE(reentrant_operations_are_rejected)});
 }

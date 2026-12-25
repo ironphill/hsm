@@ -10,13 +10,7 @@
 
 namespace examples::camera_flat {
 
-enum class Action : unsigned char {
-    None,
-    ShowPreview,
-    OpenClip,
-    CloseClip,
-    WriteFrame
-};
+enum class Action : unsigned char { None, ShowPreview, OpenClip, CloseClip, WriteFrame };
 
 class Trace {
 public:

@@ -92,10 +92,7 @@ public:
 
 private:
     // Access a state whose ID has already been checked against the model.
-    State<Id, Event>& state(Id id) const noexcept
-    {
-        return *states_[static_cast<std::size_t>(id)];
-    }
+    State<Id, Event>& state(Id id) const noexcept { return *states_[static_cast<std::size_t>(id)]; }
 
     // Walk upward until a state consumes the event or requests a change.
     DispatchResult dispatch_path(const Event& event) noexcept
@@ -115,15 +112,13 @@ private:
     }
 
     // Validate a request and execute the selected transition in three phases.
-    DispatchResult transition(Id source, const Event& event,
-                              const EventResult<Id>& reply) noexcept
+    DispatchResult transition(Id source, const Event& event, const EventResult<Id>& reply) noexcept
     {
         if (!reply.target || !model_.contains(*reply.target)) {
             return DispatchResult::InvalidTransition;
         }
         const Id target = *reply.target;
-        if (reply.entry != HistoryEntry::Initial &&
-            (!history_ || !model_.initial_child(target))) {
+        if (reply.entry != HistoryEntry::Initial && (!history_ || !model_.initial_child(target))) {
             return DispatchResult::InvalidTransition;
         }
 
@@ -153,9 +148,8 @@ private:
         if (history_ && !history_->record_exits(*leaf_, boundary)) {
             return std::nullopt;
         }
-        return entry == HistoryEntry::Initial
-            ? model_.initial_leaf(target)
-            : history_->resolve(target, entry);
+        return entry == HistoryEntry::Initial ? model_.initial_leaf(target)
+                                              : history_->resolve(target, entry);
     }
 
     // Exit descendants from the old leaf up to the retained boundary.

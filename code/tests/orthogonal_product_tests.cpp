@@ -82,8 +82,8 @@ const RegionDecision<State>& configured_decision(const Context& context) noexcep
 }
 
 template<class State>
-RegionDecision<State> select(State leaf, const Configuration& before,
-                             const Event& event, const Context& context) noexcept
+RegionDecision<State> select(State leaf, const Configuration& before, const Event& event,
+                             const Context& context) noexcept
 {
     HSM_CHECK(event == Event::Step);
     HSM_CHECK(std::get<State>(before) == leaf);
@@ -142,20 +142,20 @@ void enter_region(State leaf, const RegionTransition<State>* transition, Context
 
 struct Fixture {
     Context context;
-    Product product{
-        context,
-        {Capture::Idle, select<Capture>, exit_region<Capture>, effect<Capture>, enter_region<Capture>},
-        {Storage::Empty, select<Storage>, exit_region<Storage>, effect<Storage>, enter_region<Storage>}
-    };
+    Product product{context,
+                    {Capture::Idle, select<Capture>, exit_region<Capture>, effect<Capture>,
+                     enter_region<Capture>},
+                    {Storage::Empty, select<Storage>, exit_region<Storage>, effect<Storage>,
+                     enter_region<Storage>}};
 
     Fixture() noexcept { context.product = &product; }
 
     void plan_both_transitions() noexcept
     {
-        context.capture = {true, RegionTransition<Capture>{
-            Capture::Idle, Capture::Recording, Capture::Recording}};
-        context.storage = {true, RegionTransition<Storage>{
-            Storage::Empty, Storage::Ready, Storage::Ready}};
+        context.capture = {
+            true, RegionTransition<Capture>{Capture::Idle, Capture::Recording, Capture::Recording}};
+        context.storage = {
+            true, RegionTransition<Storage>{Storage::Empty, Storage::Ready, Storage::Ready}};
     }
 };
 
@@ -205,8 +205,8 @@ void one_region_changes()
     Fixture f;
     HSM_CHECK(f.product.start());
     f.context.trace.clear();
-    f.context.capture = {true, RegionTransition<Capture>{
-        Capture::Idle, Capture::Recording, Capture::Recording}};
+    f.context.capture = {
+        true, RegionTransition<Capture>{Capture::Idle, Capture::Recording, Capture::Recording}};
 
     HSM_CHECK(f.product.dispatch(Event::Step) == DispatchResult::Handled);
     HSM_CHECK(f.product.configuration() == capture_only);
@@ -241,8 +241,8 @@ void unhandled_event_leaves_configuration_unchanged()
 
     HSM_CHECK(f.product.dispatch(Event::Step) == DispatchResult::Unhandled);
     HSM_CHECK(f.product.configuration() == defaults);
-    HSM_CHECK(f.context.trace.matches({{Phase::Select, Region::Capture, defaults},
-                                       {Phase::Select, Region::Storage, defaults}}));
+    HSM_CHECK(f.context.trace.matches(
+        {{Phase::Select, Region::Capture, defaults}, {Phase::Select, Region::Storage, defaults}}));
     HSM_CHECK(f.product.stop());
 }
 
@@ -282,8 +282,8 @@ void history_falls_back_to_defaults()
     HSM_CHECK(f.product.start_from_history());
     HSM_CHECK(f.product.configuration() == defaults);
     HSM_CHECK(!f.product.saved_configuration());
-    HSM_CHECK(f.context.trace.matches({{Phase::Entry, Region::Capture, defaults},
-                                       {Phase::Entry, Region::Storage, defaults}}));
+    HSM_CHECK(f.context.trace.matches(
+        {{Phase::Entry, Region::Capture, defaults}, {Phase::Entry, Region::Storage, defaults}}));
     HSM_CHECK(f.product.stop());
 }
 
@@ -300,8 +300,8 @@ void history_restores_full_tuple()
 
     HSM_CHECK(f.product.start_from_history());
     HSM_CHECK(f.product.configuration() == recording);
-    HSM_CHECK(f.context.trace.matches({{Phase::Entry, Region::Capture, recording},
-                                       {Phase::Entry, Region::Storage, recording}}));
+    HSM_CHECK(f.context.trace.matches(
+        {{Phase::Entry, Region::Capture, recording}, {Phase::Entry, Region::Storage, recording}}));
     HSM_CHECK(f.product.stop());
     HSM_CHECK(f.product.start());
     HSM_CHECK(f.product.configuration() == defaults);
@@ -375,7 +375,8 @@ void remember_axis_exit(Axis leaf, const RegionTransition<Axis>*, RepeatedContex
 void three_regions_allow_repeated_state_types()
 {
     RepeatedContext context;
-    RepeatedProduct product{context, {Axis::First, rotate, remember_axis_exit},
+    RepeatedProduct product{context,
+                            {Axis::First, rotate, remember_axis_exit},
                             {Axis::Second, rotate, remember_axis_exit},
                             {Axis::Third, rotate, remember_axis_exit}};
     HSM_CHECK(product.start());
@@ -394,18 +395,14 @@ void three_regions_allow_repeated_state_types()
 
 int main(int argc, char** argv)
 {
-    return hsm_test::run(argc, argv, {
-        HSM_TEST_CASE(start_stop_and_publication),
-        HSM_TEST_CASE(all_regions_read_one_snapshot),
-        HSM_TEST_CASE(one_region_changes),
-        HSM_TEST_CASE(consumed_without_transition),
-        HSM_TEST_CASE(unhandled_event_leaves_configuration_unchanged),
-        HSM_TEST_CASE(transition_metadata_and_implicit_handled),
-        HSM_TEST_CASE(optional_callbacks),
-        HSM_TEST_CASE(history_falls_back_to_defaults),
-        HSM_TEST_CASE(history_restores_full_tuple),
-        HSM_TEST_CASE(clear_history_preserves_active_configuration),
-        HSM_TEST_CASE(reentrant_operations_are_rejected),
-        HSM_TEST_CASE(three_regions_allow_repeated_state_types)
-    });
+    return hsm_test::run(
+        argc, argv,
+        {HSM_TEST_CASE(start_stop_and_publication), HSM_TEST_CASE(all_regions_read_one_snapshot),
+         HSM_TEST_CASE(one_region_changes), HSM_TEST_CASE(consumed_without_transition),
+         HSM_TEST_CASE(unhandled_event_leaves_configuration_unchanged),
+         HSM_TEST_CASE(transition_metadata_and_implicit_handled), HSM_TEST_CASE(optional_callbacks),
+         HSM_TEST_CASE(history_falls_back_to_defaults), HSM_TEST_CASE(history_restores_full_tuple),
+         HSM_TEST_CASE(clear_history_preserves_active_configuration),
+         HSM_TEST_CASE(reentrant_operations_are_rejected),
+         HSM_TEST_CASE(three_regions_allow_repeated_state_types)});
 }

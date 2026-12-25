@@ -20,7 +20,8 @@ template<class Id, std::size_t N>
 class Topology {
     static_assert(std::is_enum_v<Id>, "Use enum state identifiers");
     static_assert(N > 0, "A topology needs a root");
-    static_assert(N - 1 <= static_cast<std::uintmax_t>(std::numeric_limits<std::underlying_type_t<Id>>::max()),
+    static_assert(N - 1 <= static_cast<std::uintmax_t>(
+                               std::numeric_limits<std::underlying_type_t<Id>>::max()),
                   "The ID type must represent every node index");
 
 public:
@@ -39,10 +40,7 @@ public:
     bool valid() const noexcept { return valid_; }
 
     // Test whether an enum value indexes a node.
-    static bool contains(Id state) noexcept
-    {
-        return static_cast<std::uintmax_t>(state) < N;
-    }
+    static bool contains(Id state) noexcept { return static_cast<std::uintmax_t>(state) < N; }
 
     // Return the parent of a node. The root has no parent.
     std::optional<Id> parent(Id state) const noexcept

@@ -131,15 +131,12 @@ void invalid_topology_rejects_operations()
 
 int main(int argc, char** argv)
 {
-    return hsm_test::run(argc, argv, {
-        HSM_TEST_CASE(defaults_and_fallback),
-        HSM_TEST_CASE(shallow_and_deep_entry),
-        HSM_TEST_CASE(retained_composite_preserves_history),
-        HSM_TEST_CASE(latest_exit_replaces_old_branch),
-        HSM_TEST_CASE(clear_one_slot),
-        HSM_TEST_CASE(clear_subtree),
-        HSM_TEST_CASE(invalid_requests_preserve_history),
-        HSM_TEST_CASE(root_exit_records_history),
-        HSM_TEST_CASE(invalid_topology_rejects_operations)
-    });
+    return hsm_test::run(
+        argc, argv,
+        {HSM_TEST_CASE(defaults_and_fallback), HSM_TEST_CASE(shallow_and_deep_entry),
+         HSM_TEST_CASE(retained_composite_preserves_history),
+         HSM_TEST_CASE(latest_exit_replaces_old_branch), HSM_TEST_CASE(clear_one_slot),
+         HSM_TEST_CASE(clear_subtree), HSM_TEST_CASE(invalid_requests_preserve_history),
+         HSM_TEST_CASE(root_exit_records_history),
+         HSM_TEST_CASE(invalid_topology_rejects_operations)});
 }

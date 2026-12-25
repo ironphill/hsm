@@ -21,9 +21,7 @@ template<class State, std::size_t N>
 class History {
 public:
     // Store an immutable copy of the exclusive hierarchy.
-    explicit History(std::array<HistoryNode<State>, N> nodes) noexcept : topology_(nodes)
-    {
-    }
+    explicit History(std::array<HistoryNode<State>, N> nodes) noexcept : topology_(nodes) {}
 
     History(const History&) = default;
     History(History&&) = default;
@@ -56,8 +54,8 @@ public:
     }
 
     // Resolve ordinary, shallow, or deep entry to one concrete leaf.
-    std::optional<State> resolve(
-        State owner, HistoryEntry entry, std::optional<State> fallback = {}) const noexcept
+    std::optional<State> resolve(State owner, HistoryEntry entry,
+                                 std::optional<State> fallback = {}) const noexcept
     {
         if (!valid() || !topology_.contains(owner) ||
             (fallback && (*fallback == owner || !topology_.within(*fallback, owner)))) {
@@ -98,10 +96,7 @@ public:
 
 private:
     // Convert the dense enum ID to its table index.
-    static std::size_t index(State state) noexcept
-    {
-        return static_cast<std::size_t>(state);
-    }
+    static std::size_t index(State state) noexcept { return static_cast<std::size_t>(state); }
 
     const Topology<State, N> topology_;
     std::array<std::optional<State>, N> remembered_{};

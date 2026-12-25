@@ -10,13 +10,25 @@
 namespace examples::camera_clip {
 
 enum class StateId : std::size_t {
-    Recorder, Previewing, ClipSession, Preparing,
-    Recording, Paused, CameraFault, Count
+    Recorder,
+    Previewing,
+    ClipSession,
+    Preparing,
+    Recording,
+    Paused,
+    CameraFault,
+    Count
 };
 
 enum class Event {
-    StartClip, EncoderReady, FrameReady, PauseRequested,
-    ResumeRequested, FinishClip, EncoderFault, ResetFault
+    StartClip,
+    EncoderReady,
+    FrameReady,
+    PauseRequested,
+    ResumeRequested,
+    FinishClip,
+    EncoderFault,
+    ResetFault
 };
 
 using S = StateId;

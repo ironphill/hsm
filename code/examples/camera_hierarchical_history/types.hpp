@@ -10,11 +10,24 @@
 namespace examples::camera_hierarchical_history {
 
 enum class CameraStateId : std::size_t {
-    Previewing, Recording, Paused, ClipSession, On, Off, Root
+    Previewing,
+    Recording,
+    Paused,
+    ClipSession,
+    On,
+    Off,
+    Root
 };
 enum class CameraEvent {
-    StartClip, FrameReady, FinishClip, Pause, Resume,
-    PowerOff, PowerOn, ResumeShallow, ResumeDeep
+    StartClip,
+    FrameReady,
+    FinishClip,
+    Pause,
+    Resume,
+    PowerOff,
+    PowerOn,
+    ResumeShallow,
+    ResumeDeep
 };
 
 using Id = CameraStateId;

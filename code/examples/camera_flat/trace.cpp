@@ -14,11 +14,16 @@ namespace {
 const char* action_name(Action action) noexcept
 {
     switch (action) {
-    case Action::None: return "";
-    case Action::ShowPreview: return "Show preview";
-    case Action::OpenClip: return "Open file and start encoder";
-    case Action::CloseClip: return "Stop encoder and close file";
-    case Action::WriteFrame: return "Write frame";
+    case Action::None:
+        return "";
+    case Action::ShowPreview:
+        return "Show preview";
+    case Action::OpenClip:
+        return "Open file and start encoder";
+    case Action::CloseClip:
+        return "Stop encoder and close file";
+    case Action::WriteFrame:
+        return "Write frame";
     }
     return "Unknown action";
 }

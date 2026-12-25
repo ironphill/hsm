@@ -8,8 +8,12 @@ namespace examples::camera_product {
 enum class Capture { Previewing, Recording };
 enum class Storage { Missing, Ready };
 enum class Event {
-    MediumInserted, StartClip, FrameReady, MediumRemoved,
-    ClipInterrupted, StorageUnavailable
+    MediumInserted,
+    StartClip,
+    FrameReady,
+    MediumRemoved,
+    ClipInterrupted,
+    StorageUnavailable
 };
 
 enum class Action : unsigned char {

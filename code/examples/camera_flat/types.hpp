@@ -9,12 +9,8 @@
 
 namespace examples::camera_flat {
 
-enum class CameraStateId : std::size_t {
-    Previewing, Recording
-};
-enum class CameraEvent {
-    StartClip, FrameReady, FinishClip
-};
+enum class CameraStateId : std::size_t { Previewing, Recording };
+enum class CameraEvent { StartClip, FrameReady, FinishClip };
 
 using Id = CameraStateId;
 using Event = CameraEvent;

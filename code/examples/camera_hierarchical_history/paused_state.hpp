@@ -10,7 +10,8 @@ namespace examples::camera_hierarchical_history {
 class PausedState final : public CameraState {
 public:
     // Pausing leaves the session and its open file active.
-    explicit PausedState(Trace& trace) noexcept : CameraState(trace, Action::ShowPaused, Action::None)
+    explicit PausedState(Trace& trace) noexcept
+        : CameraState(trace, Action::ShowPaused, Action::None)
     {
     }
 

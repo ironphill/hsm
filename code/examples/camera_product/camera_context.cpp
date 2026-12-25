@@ -11,15 +11,24 @@ namespace examples::camera_product {
 const char* action_name(Action action) noexcept
 {
     switch (action) {
-    case Action::ShowPreview: return "Show preview";
-    case Action::StopClipFrames: return "Stop accepting clip frames";
-    case Action::WriteClipFrame: return "Write clip frame";
-    case Action::MarkClipInterrupted: return "Mark clip interrupted";
-    case Action::DisableClipControl: return "Disable clip recording control";
-    case Action::OpenClip: return "Open clip";
-    case Action::FlagClipForRecovery: return "Flag clip for recovery";
-    case Action::StorageReady: return "Storage ready";
-    case Action::StorageMissing: return "Storage missing";
+    case Action::ShowPreview:
+        return "Show preview";
+    case Action::StopClipFrames:
+        return "Stop accepting clip frames";
+    case Action::WriteClipFrame:
+        return "Write clip frame";
+    case Action::MarkClipInterrupted:
+        return "Mark clip interrupted";
+    case Action::DisableClipControl:
+        return "Disable clip recording control";
+    case Action::OpenClip:
+        return "Open clip";
+    case Action::FlagClipForRecovery:
+        return "Flag clip for recovery";
+    case Action::StorageReady:
+        return "Storage ready";
+    case Action::StorageMissing:
+        return "Storage missing";
     }
     return "Unknown action";
 }

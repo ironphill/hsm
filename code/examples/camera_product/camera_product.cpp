@@ -18,18 +18,16 @@ using CameraProduct = hsm::OrthogonalProduct<Event, CameraContext, Capture, Stor
 using Configuration = CameraProduct::Configuration;
 
 // Refuse to record without storage; stop capture if the medium is removed.
-hsm::RegionDecision<Capture> select_capture(
-    Capture leaf, const Configuration& before, const Event& event,
-    const CameraContext&) noexcept
+hsm::RegionDecision<Capture> select_capture(Capture leaf, const Configuration& before,
+                                            const Event& event, const CameraContext&) noexcept
 {
     if (leaf == Capture::Previewing && event == Event::StartClip &&
         std::get<1>(before) == Storage::Ready) {
-        return {true, hsm::RegionTransition<Capture>{
-            leaf, Capture::Recording, Capture::Recording}};
+        return {true, hsm::RegionTransition<Capture>{leaf, Capture::Recording, Capture::Recording}};
     }
     if (leaf == Capture::Recording && event == Event::MediumRemoved) {
-        return {true, hsm::RegionTransition<Capture>{
-            leaf, Capture::Previewing, Capture::Previewing}};
+        return {true,
+                hsm::RegionTransition<Capture>{leaf, Capture::Previewing, Capture::Previewing}};
     }
     const bool consumed = (leaf == Capture::Recording && event == Event::FrameReady) ||
                           (leaf == Capture::Previewing && event == Event::StorageUnavailable);
@@ -37,17 +35,14 @@ hsm::RegionDecision<Capture> select_capture(
 }
 
 // Select storage transitions and consume capture interruption notifications.
-hsm::RegionDecision<Storage> select_storage(
-    Storage leaf, const Configuration&, const Event& event,
-    const CameraContext&) noexcept
+hsm::RegionDecision<Storage> select_storage(Storage leaf, const Configuration&, const Event& event,
+                                            const CameraContext&) noexcept
 {
     if (leaf == Storage::Missing && event == Event::MediumInserted) {
-        return {true, hsm::RegionTransition<Storage>{
-            leaf, Storage::Ready, Storage::Ready}};
+        return {true, hsm::RegionTransition<Storage>{leaf, Storage::Ready, Storage::Ready}};
     }
     if (leaf == Storage::Ready && event == Event::MediumRemoved) {
-        return {true, hsm::RegionTransition<Storage>{
-            leaf, Storage::Missing, Storage::Missing}};
+        return {true, hsm::RegionTransition<Storage>{leaf, Storage::Missing, Storage::Missing}};
     }
     return {leaf == Storage::Missing && event == Event::ClipInterrupted, std::nullopt};
 }
@@ -62,8 +57,8 @@ void exit_capture(Capture leaf, const hsm::RegionTransition<Capture>*,
 }
 
 // Simulate capture operations and announce an interrupted clip.
-void capture_effect(Capture, const Event& event,
-                    const hsm::RegionDecision<Capture>&, CameraContext& context) noexcept
+void capture_effect(Capture, const Event& event, const hsm::RegionDecision<Capture>&,
+                    CameraContext& context) noexcept
 {
     if (event == Event::FrameReady) {
         context.log(Action::WriteClipFrame);
@@ -83,8 +78,8 @@ void enter_capture(Capture leaf, const hsm::RegionTransition<Capture>*,
 }
 
 // Announce lost storage or flag an interrupted clip for recovery.
-void storage_effect(Storage, const Event& event,
-                    const hsm::RegionDecision<Storage>&, CameraContext& context) noexcept
+void storage_effect(Storage, const Event& event, const hsm::RegionDecision<Storage>&,
+                    CameraContext& context) noexcept
 {
     if (event == Event::ClipInterrupted) {
         context.log(Action::FlagClipForRecovery);
@@ -106,14 +101,13 @@ int with_machine(CameraContext& context, Callback callback)
     CameraProduct product{
         context,
         {Capture::Previewing, select_capture, exit_capture, capture_effect, enter_capture},
-        {Storage::Missing, select_storage, nullptr, storage_effect, enter_storage}
-    };
+        {Storage::Missing, select_storage, nullptr, storage_effect, enter_storage}};
     return callback(product);
 }
 
 // Drain posted events in order and reject overflow or sustained event cycles.
-std::optional<hsm::DispatchResult> dispatch_with_followups(
-    CameraProduct& product, CameraContext& context, Event event) noexcept
+std::optional<hsm::DispatchResult>
+dispatch_with_followups(CameraProduct& product, CameraContext& context, Event event) noexcept
 {
     if (context.broadcast_failed) {
         return std::nullopt;
@@ -139,8 +133,8 @@ int run()
     CameraContext context;
     return with_machine(context, [&](CameraProduct& product) {
         using Result = hsm::DispatchResult;
-        if (product.dispatch(Event::StartClip) != Result::InactiveOrBusy ||
-            !product.start() || product.start() ||
+        if (product.dispatch(Event::StartClip) != Result::InactiveOrBusy || !product.start() ||
+            product.start() ||
             product.configuration() != Configuration{Capture::Previewing, Storage::Missing} ||
             product.dispatch(Event::StartClip) != Result::Unhandled ||
             product.dispatch(Event::MediumInserted) != Result::Handled ||
@@ -156,11 +150,12 @@ int run()
         }
 
         constexpr std::array<Action, 11> expected{
-            Action::ShowPreview, Action::StorageMissing, Action::StorageReady, Action::OpenClip,
-            Action::WriteClipFrame, Action::StopClipFrames, Action::MarkClipInterrupted,
-            Action::ShowPreview, Action::StorageMissing, Action::FlagClipForRecovery,
-            Action::DisableClipControl
-        };
+            Action::ShowPreview,         Action::StorageMissing,
+            Action::StorageReady,        Action::OpenClip,
+            Action::WriteClipFrame,      Action::StopClipFrames,
+            Action::MarkClipInterrupted, Action::ShowPreview,
+            Action::StorageMissing,      Action::FlagClipForRecovery,
+            Action::DisableClipControl};
         if (context.trace_full || context.size != expected.size()) {
             return 2;
         }

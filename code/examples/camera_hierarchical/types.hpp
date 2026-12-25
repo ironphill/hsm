@@ -9,12 +9,8 @@
 
 namespace examples::camera_hierarchical {
 
-enum class CameraStateId : std::size_t {
-    Previewing, Recording, Paused, ClipSession, On
-};
-enum class CameraEvent {
-    StartClip, FrameReady, FinishClip, Pause, Resume
-};
+enum class CameraStateId : std::size_t { Previewing, Recording, Paused, ClipSession, On };
+enum class CameraEvent { StartClip, FrameReady, FinishClip, Pause, Resume };
 
 using Id = CameraStateId;
 using Event = CameraEvent;

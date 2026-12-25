@@ -76,10 +76,7 @@ public:
 
 private:
     // Check an ID before using it as a registry index.
-    static bool valid_id(Id id) noexcept
-    {
-        return static_cast<std::uintmax_t>(id) < N;
-    }
+    static bool valid_id(Id id) noexcept { return static_cast<std::uintmax_t>(id) < N; }
 
     // Access a state whose ID has already been validated.
     State<Id, Event>& state(Id id) const noexcept
@@ -97,8 +94,7 @@ private:
         if (reply.outcome == Outcome::Handled) {
             return DispatchResult::Handled;
         }
-        if (!reply.target || !valid_id(*reply.target) ||
-            reply.kind != TransitionKind::External ||
+        if (!reply.target || !valid_id(*reply.target) || reply.kind != TransitionKind::External ||
             reply.entry != HistoryEntry::Initial) {
             return DispatchResult::InvalidTransition;
         }

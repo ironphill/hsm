@@ -51,8 +51,7 @@ bool run_history(std::string_view title, Event restore, Id expected_leaf,
     Trace trace;
     return with_machine(trace, [&](Machine& machine) {
         const bool prepared =
-            machine.start() &&
-            machine.dispatch(Event::ResumeDeep) == Status::Transitioned &&
+            machine.start() && machine.dispatch(Event::ResumeDeep) == Status::Transitioned &&
             machine.active_leaf() == Id::Previewing && // First visit follows defaults.
             machine.dispatch(Event::StartClip) == Status::Transitioned &&
             machine.dispatch(Event::Pause) == Status::Transitioned &&
@@ -60,8 +59,7 @@ bool run_history(std::string_view title, Event restore, Id expected_leaf,
             machine.active_leaf() == Id::Off &&
             trace.matches({Action::PowerOn, Action::ShowPreview, Action::OpenClip,
                            Action::EnableFrameWrites, Action::SuspendFrameWrites,
-                           Action::ShowPaused, Action::CloseClip,
-                           Action::PowerDown});
+                           Action::ShowPaused, Action::CloseClip, Action::PowerDown});
         trace.clear();
         const bool restored = prepared && machine.dispatch(restore) == Status::Transitioned &&
                               machine.active_leaf() == expected_leaf &&

@@ -41,16 +41,15 @@ int run()
     Trace trace;
     return with_machine(trace, [&](Machine& machine) {
         const bool passed =
-            machine.start() &&
-            machine.dispatch(Event::StartClip) == Status::Transitioned &&
+            machine.start() && machine.dispatch(Event::StartClip) == Status::Transitioned &&
             machine.dispatch(Event::Pause) == Status::Transitioned &&
             machine.active_leaf() == Id::Paused &&
             machine.dispatch(Event::FrameReady) == Status::Handled &&
             machine.dispatch(Event::FinishClip) == Status::Transitioned &&
             machine.active_leaf() == Id::Previewing &&
             trace.matches({Action::ShowPreview, Action::OpenClip, Action::EnableFrameWrites,
-                           Action::SuspendFrameWrites, Action::ShowPaused,
-                           Action::CloseClip, Action::FinishClip, Action::ShowPreview});
+                           Action::SuspendFrameWrites, Action::ShowPaused, Action::CloseClip,
+                           Action::FinishClip, Action::ShowPreview});
         machine.stop();
         if (passed) {
             trace.print("Hierarchical camera");

@@ -98,10 +98,7 @@ void reject_multiple_roots()
 
 void reject_missing_root()
 {
-    const hsm::Topology model{std::array{
-        Node{Id::Online, Id::Online},
-        Node{Id::Root, Id::Root}
-    }};
+    const hsm::Topology model{std::array{Node{Id::Online, Id::Online}, Node{Id::Root, Id::Root}}};
     check_invalid_model(model);
 }
 
@@ -132,11 +129,8 @@ void reject_composite_without_default()
 
 void reject_disconnected_cycle()
 {
-    const hsm::Topology model{std::array{
-        Node{},                  // Root is valid in isolation.
-        Node{Id::Idle, Id::Idle},
-        Node{Id::Online, Id::Online}
-    }};
+    const hsm::Topology model{std::array{Node{}, // Root is valid in isolation.
+                                         Node{Id::Idle, Id::Idle}, Node{Id::Online, Id::Online}}};
     check_invalid_model(model);
 }
 
@@ -144,16 +138,12 @@ void reject_disconnected_cycle()
 
 int main(int argc, char** argv)
 {
-    return hsm_test::run(argc, argv, {
-        HSM_TEST_CASE(root_and_default_leaves),
-        HSM_TEST_CASE(ancestry_and_invalid_ids),
-        HSM_TEST_CASE(external_boundaries),
-        HSM_TEST_CASE(single_state_tree),
-        HSM_TEST_CASE(reject_multiple_roots),
-        HSM_TEST_CASE(reject_missing_root),
-        HSM_TEST_CASE(reject_bad_parent),
-        HSM_TEST_CASE(reject_bad_default_child),
-        HSM_TEST_CASE(reject_composite_without_default),
-        HSM_TEST_CASE(reject_disconnected_cycle)
-    });
+    return hsm_test::run(argc, argv,
+                         {HSM_TEST_CASE(root_and_default_leaves),
+                          HSM_TEST_CASE(ancestry_and_invalid_ids),
+                          HSM_TEST_CASE(external_boundaries), HSM_TEST_CASE(single_state_tree),
+                          HSM_TEST_CASE(reject_multiple_roots), HSM_TEST_CASE(reject_missing_root),
+                          HSM_TEST_CASE(reject_bad_parent), HSM_TEST_CASE(reject_bad_default_child),
+                          HSM_TEST_CASE(reject_composite_without_default),
+                          HSM_TEST_CASE(reject_disconnected_cycle)});
 }

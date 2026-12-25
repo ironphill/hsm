@@ -22,9 +22,8 @@ using Product = hsm::OrthogonalProduct<Event, Context, Capture, Storage>;
 using CameraNode = hsm::HistoryNode<Camera>;
 
 // Change capture on Begin and Finish.
-hsm::RegionDecision<Capture> select_capture(
-    Capture active, const Product::Configuration&, const Event& event,
-    const Context&) noexcept
+hsm::RegionDecision<Capture> select_capture(Capture active, const Product::Configuration&,
+                                            const Event& event, const Context&) noexcept
 {
     if (event != Event::Begin && event != Event::Finish) {
         return {};
@@ -37,9 +36,8 @@ hsm::RegionDecision<Capture> select_capture(
 }
 
 // Put the storage region into Ready when a medium is inserted.
-hsm::RegionDecision<Storage> select_storage(
-    Storage active, const Product::Configuration&, const Event& event,
-    const Context&) noexcept
+hsm::RegionDecision<Storage> select_storage(Storage active, const Product::Configuration&,
+                                            const Event& event, const Context&) noexcept
 {
     if (active == Storage::Missing && event == Event::MediumInserted) {
         return {true, hsm::RegionTransition<Storage>{active, Storage::Ready, Storage::Ready}};
@@ -50,26 +48,24 @@ hsm::RegionDecision<Storage> select_storage(
 template<class Callback>
 bool with_machine(Context& context, Callback callback)
 {
-    Product product{context, {Capture::Previewing, select_capture},
-                    {Storage::Missing, select_storage}};
+    Product product{
+        context, {Capture::Previewing, select_capture}, {Storage::Missing, select_storage}};
     return callback(product);
 }
 
 // Exercise ordinary entry, H, H*, fallback and history clearing.
 bool test_exclusive_history()
 {
-    const std::array<CameraNode, static_cast<std::size_t>(Camera::Count)> nodes{{
-        {std::nullopt, Camera::Off},
-        {Camera::Root, std::nullopt},
-        {Camera::Root, Camera::Preview},
-        {Camera::On, std::nullopt},
-        {Camera::On, Camera::Recording},
-        {Camera::Clip, std::nullopt},
-        {Camera::Clip, std::nullopt}
-    }};
+    const std::array<CameraNode, static_cast<std::size_t>(Camera::Count)> nodes{
+        {{std::nullopt, Camera::Off},
+         {Camera::Root, std::nullopt},
+         {Camera::Root, Camera::Preview},
+         {Camera::On, std::nullopt},
+         {Camera::On, Camera::Recording},
+         {Camera::Clip, std::nullopt},
+         {Camera::Clip, std::nullopt}}};
     hsm::History history{nodes};
-    if (!history.valid() ||
-        history.resolve(Camera::On, HistoryEntry::Deep) != Camera::Preview ||
+    if (!history.valid() || history.resolve(Camera::On, HistoryEntry::Deep) != Camera::Preview ||
         history.resolve(Camera::On, HistoryEntry::Shallow, Camera::Paused) != Camera::Paused ||
         // A sibling transition retains Clip and leaves its history unchanged.
         !history.record_exits(Camera::Recording, Camera::Clip) ||
@@ -105,21 +101,17 @@ bool test_product_history()
         const Product::Configuration ready{Capture::Previewing, Storage::Ready};
         const Product::Configuration saved{Capture::Recording, Storage::Ready};
 
-        return !product.saved_configuration() &&
-               product.start_from_history() &&
+        return !product.saved_configuration() && product.start_from_history() &&
                product.configuration() == initial &&
                product.dispatch(Event::MediumInserted) == Result::Handled &&
                product.configuration() == ready &&
                product.dispatch(Event::Begin) == Result::Handled &&
-               product.configuration() == saved &&
-               product.stop() && !product.configuration() &&
-               product.saved_configuration() == saved &&
-               product.start_from_history() && product.configuration() == saved &&
-               product.stop() && product.start() && product.configuration() == initial &&
-               product.stop() && product.clear_history() &&
-               !product.saved_configuration() &&
-               product.start_from_history() && product.configuration() == initial &&
-               product.stop();
+               product.configuration() == saved && product.stop() && !product.configuration() &&
+               product.saved_configuration() == saved && product.start_from_history() &&
+               product.configuration() == saved && product.stop() && product.start() &&
+               product.configuration() == initial && product.stop() && product.clear_history() &&
+               !product.saved_configuration() && product.start_from_history() &&
+               product.configuration() == initial && product.stop();
     });
 }
 

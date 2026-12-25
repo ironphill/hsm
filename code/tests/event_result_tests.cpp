@@ -51,9 +51,7 @@ void transition_metadata()
 
 int main(int argc, char** argv)
 {
-    return hsm_test::run(argc, argv, {
-        HSM_TEST_CASE(unhandled_default),
-        HSM_TEST_CASE(handled_has_no_target),
-        HSM_TEST_CASE(transition_metadata)
-    });
+    return hsm_test::run(argc, argv,
+                         {HSM_TEST_CASE(unhandled_default), HSM_TEST_CASE(handled_has_no_target),
+                          HSM_TEST_CASE(transition_metadata)});
 }

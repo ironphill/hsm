@@ -23,8 +23,8 @@ struct StateCall {
 
     bool operator==(const StateCall& other) const noexcept
     {
-        return hook == other.hook && state == other.state &&
-               event == other.event && target == other.target;
+        return hook == other.hook && state == other.state && event == other.event &&
+               target == other.target;
     }
 };
 

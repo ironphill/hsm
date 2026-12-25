@@ -19,5 +19,6 @@ add_subdirectory(examples/camera_hierarchical_product)
 add_subdirectory(examples/camera_flat)
 add_subdirectory(examples/camera_hierarchical)
 add_subdirectory(examples/camera_hierarchical_history)
+add_subdirectory(tests)
 
 set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT camera_flat)

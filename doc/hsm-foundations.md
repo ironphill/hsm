@@ -126,17 +126,7 @@ stateDiagram-v2
 
 ### Growth of the flat product
 
-A flat enumeration of the whole system needs a state for each reachable combination of region states. With $n$ independent two-state regions, there can be $2^n$ combinations. Orthogonal regions let each region describe its own states and transitions while keeping these combinations implicit in the model. Harel discusses this growth on page 243 of the paper linked above.
-
-```mermaid
-xychart-beta
-    title "Combined configurations for independent two-state regions"
-    x-axis "Number of regions" [1, 2, 3, 4, 5, 6, 7, 8]
-    y-axis "Combined configurations" 0 --> 300
-    line [2, 4, 8, 16, 32, 64, 128, 256]
-```
-
-The plot assumes every combination is reachable. Constraints between regions can reduce the count, as in the camera product graph above.
+A flat enumeration of the whole system needs a state for each reachable combination of region states. With $n$ independent two-state regions, there can be $2^n$ combinations. Constraints between regions can reduce the count, as in the camera product graph above. Orthogonal regions let each region describe its own states and transitions while keeping these combinations implicit in the model. Harel discusses this growth on page 243 of the paper linked above.
 
 ### Dispatch and queued broadcasts
 

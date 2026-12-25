@@ -90,10 +90,87 @@ Shallow history restores the remembered immediate child and follows its ordinary
 
 ## Orthogonal regions and broadcast events
 
+### Region and product graphs
+
 An **orthogonal composite** can have several active regions at the same time. A camera might track `Capture` and `Storage` independently. Its configuration can be written as a tuple such as `(Recording, Ready)`, with one active leaf from each region. The regions can still coordinate. For example, capture can check that storage is `Ready` before it takes a `StartClip` transition.
+
+The divider in the statechart separates the capture and storage regions. Their initial states are `Previewing` and `Missing`.
+
+```mermaid
+stateDiagram-v2
+    state CameraProduct {
+        [*] --> Previewing
+        Previewing --> Recording: StartClip [storage is Ready]
+        Recording --> Previewing: MediumRemoved
+        --
+        [*] --> Missing
+        Missing --> Ready: MediumInserted
+        Ready --> Missing: MediumRemoved
+    }
+```
+
+The same behavior has three reachable configurations when drawn as a flat product graph. The `StartClip` guard requires ready storage, and removing the medium while recording changes both regions in one step. Together these rules keep `(Recording, Missing)` unreachable.
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "(Previewing, Missing)" as PreviewMissing
+    state "(Previewing, Ready)" as PreviewReady
+    state "(Recording, Ready)" as RecordingReady
+    [*] --> PreviewMissing
+    PreviewMissing --> PreviewReady: MediumInserted
+    PreviewReady --> RecordingReady: StartClip
+    PreviewReady --> PreviewMissing: MediumRemoved
+    RecordingReady --> PreviewMissing: MediumRemoved
+```
+
+### Growth of the flat product
 
 A flat enumeration of the whole system needs a state for each reachable combination of region states. With $n$ independent two-state regions, there can be $2^n$ combinations. Orthogonal regions let each region describe its own states and transitions while keeping these combinations implicit in the model. Harel discusses this growth on page 243 of the paper linked above.
 
-A **broadcast event** can be offered to multiple regions. In this project's orthogonal product, the regions select their transitions from the same pre-event configuration. If both capture and storage handle `MediumRemoved`, they can move to `Previewing` and `Missing` in the same dispatch. The example also lets actions post follow-up events to a queue. Those events are delivered in subsequent dispatches after the current step finishes. [Orthogonal camera example](../code/examples/camera_product/camera_product.cpp)
+```mermaid
+xychart-beta
+    title "Combined configurations for independent two-state regions"
+    x-axis "Number of regions" [1, 2, 3, 4, 5, 6, 7, 8]
+    y-axis "Combined configurations" 0 --> 300
+    line [2, 4, 8, 16, 32, 64, 128, 256]
+```
+
+The plot assumes every combination is reachable. Constraints between regions can reduce the count, as in the camera product graph above.
+
+### Dispatch and queued broadcasts
+
+A **broadcast event** can be offered to multiple regions. In this project's orthogonal product, all regions select from the same pre-event configuration. Starting at `(Recording, Ready)`, `MediumRemoved` selects both transitions before any effects run. The effects post `ClipInterrupted` and `StorageUnavailable` to the application's queue, and the product publishes `(Previewing, Missing)` before running the entry actions.
+
+```mermaid
+sequenceDiagram
+    participant App as Application
+    participant Product as Camera product
+    participant Capture
+    participant Storage
+    participant Queue as Event queue
+
+    App->>Product: Dispatch MediumRemoved
+    Product->>Capture: Select from (Recording, Ready)
+    Capture-->>Product: Target Previewing
+    Product->>Storage: Select from (Recording, Ready)
+    Storage-->>Product: Target Missing
+    Product->>Capture: Exit Recording, then run its effect
+    Capture->>Queue: Post ClipInterrupted
+    Product->>Storage: Run transition effect
+    Storage->>Queue: Post StorageUnavailable
+    Note over Product,Storage: Publish (Previewing, Missing), then enter
+    Product-->>App: Dispatch complete
+    loop Drain in posting order
+        App->>Queue: Take next event
+        Queue-->>App: Queued follow-up
+        App->>Product: Dispatch follow-up
+        Product->>Capture: Offer follow-up
+        Product->>Storage: Offer follow-up
+        Product-->>App: Dispatch complete
+    end
+```
+
+Both follow-ups see the updated configuration. Storage handles `ClipInterrupted` in `Missing` to flag the clip for recovery. Capture handles `StorageUnavailable` in `Previewing` to disable clip controls. [Orthogonal camera example](../code/examples/camera_product/camera_product.cpp)
 
 The [project paper](../paper/single_active_leaf_hsm.tex) describes the transition algorithm, the C++ implementation, and the cost of storing and traversing these models.

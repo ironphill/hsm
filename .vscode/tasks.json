@@ -1,0 +1,118 @@
+// Copyright (c) 2026 Felix Tsipis
+// SPDX-License-Identifier: MIT
+
+{
+    "version": "2.0.0",
+    "options": {
+        "cwd": "${workspaceFolder}/code"
+    },
+    "tasks": [
+        {
+            "label": "HSM: Configure (Debug)",
+            "type": "process",
+            "command": "cmake",
+            "args": ["-S", ".", "-B", "build/vscode/debug", "-DCMAKE_BUILD_TYPE=Debug"],
+            "windows": {
+                "args": ["--preset", "vs2019", "-B", "build/vscode/debug"]
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "HSM: Build (Debug)",
+            "type": "process",
+            "command": "cmake",
+            "args": ["--build", "build/vscode/debug", "--config", "Debug"],
+            "dependsOn": ["HSM: Configure (Debug)"],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": ["$gcc"],
+            "windows": {
+                "problemMatcher": ["$msCompile"]
+            }
+        },
+        {
+            "label": "HSM: Run example (Debug)",
+            "type": "process",
+            "command": "ctest",
+            "args": ["--test-dir", "build/vscode/debug", "-C", "Debug", "-R", "^${input:hsmExample}$", "--verbose", "--no-tests=error"],
+            "dependsOn": ["HSM: Build (Debug)"],
+            "problemMatcher": []
+        },
+        {
+            "label": "HSM: Test (Debug)",
+            "type": "process",
+            "command": "ctest",
+            "args": ["--test-dir", "build/vscode/debug", "-C", "Debug", "--parallel", "4", "--output-on-failure", "--no-tests=error"],
+            "dependsOn": ["HSM: Build (Debug)"],
+            "group": {
+                "kind": "test",
+                "isDefault": true
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "HSM: Configure (Release)",
+            "type": "process",
+            "command": "cmake",
+            "args": ["-S", ".", "-B", "build/vscode/release", "-DCMAKE_BUILD_TYPE=Release"],
+            "windows": {
+                "args": ["--preset", "vs2019", "-B", "build/vscode/release"]
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "HSM: Build (Release)",
+            "type": "process",
+            "command": "cmake",
+            "args": ["--build", "build/vscode/release", "--config", "Release"],
+            "dependsOn": ["HSM: Configure (Release)"],
+            "group": {
+                "kind": "build",
+                "isDefault": false
+            },
+            "problemMatcher": ["$gcc"],
+            "windows": {
+                "problemMatcher": ["$msCompile"]
+            }
+        },
+        {
+            "label": "HSM: Run example (Release)",
+            "type": "process",
+            "command": "ctest",
+            "args": ["--test-dir", "build/vscode/release", "-C", "Release", "-R", "^${input:hsmExample}$", "--verbose", "--no-tests=error"],
+            "dependsOn": ["HSM: Build (Release)"],
+            "problemMatcher": []
+        },
+        {
+            "label": "HSM: Test (Release)",
+            "type": "process",
+            "command": "ctest",
+            "args": ["--test-dir", "build/vscode/release", "-C", "Release", "--parallel", "4", "--output-on-failure", "--no-tests=error"],
+            "dependsOn": ["HSM: Build (Release)"],
+            "group": {
+                "kind": "test",
+                "isDefault": false
+            },
+            "problemMatcher": []
+        }
+    ],
+    "inputs": [
+        {
+            "id": "hsmExample",
+            "type": "pickString",
+            "description": "Choose an HSM camera example",
+            "options": [
+                "camera_flat",
+                "camera_hierarchical",
+                "camera_hierarchical_history",
+                "camera_clip",
+                "camera_product",
+                "camera_hierarchical_product",
+                "camera_history"
+            ],
+            "default": "camera_hierarchical"
+        }
+    ]
+}

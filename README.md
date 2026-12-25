@@ -14,6 +14,7 @@ In a hierarchical state machine, related states can share event handlers and res
 - [Key features](#key-features)
 - [Quick example](#quick-example)
 - [Build and test](#build-and-test)
+  - [Visual Studio Code](#visual-studio-code)
 - [Integrating the library](#integrating-the-library)
 - [Reference examples](#reference-examples)
 - [Documentation](#documentation)
@@ -84,6 +85,21 @@ To build and test the Release configuration, use `vs2019-release` in the last tw
 CTest runs all seven examples and the library tests. Add `-L hsm-unit` to either CTest command to run only the [library tests](code/tests/README.md). The [GitHub Actions workflow](.github/workflows/ci.yml) runs both Debug and Release builds on Windows and Ubuntu for every push and pull request.
 
 **C++ formatting.** Use clang-format 22.1.2 to match CI. To enable the [pre-commit hook](.githooks/pre-commit), run `git config --local core.hooksPath .githooks` once per clone. The hook checks the staged contents of changed C++ files without modifying them. If a check fails, run `clang-format -i <file>`, review the diff, and stage the intended changes again. CI checks all tracked C++ files on pushes and pull requests.
+
+### Visual Studio Code
+
+Open the repository root in VS Code (`code .` from a terminal). Install CMake 3.20 or later and a C++17 toolchain. The tasks use the Visual Studio 2019 preset with the v142 tools on Windows and CMake's default generator on Linux and macOS. The [recommended extensions](.vscode/extensions.json) provide C++ language support, compiler diagnostics, and CMake integration.
+
+The [workspace tasks](.vscode/tasks.json) configure and build the project automatically. Press **Ctrl+Shift+B** (**Cmd+Shift+B** on macOS) for a Debug build, or open the Command Palette and select **Tasks: Run Task** to choose any of the following tasks.
+
+| Tasks | Action |
+|---|---|
+| `HSM: Configure (Debug)` / `HSM: Configure (Release)` | Generate the CMake build files. |
+| `HSM: Build (Debug)` / `HSM: Build (Release)` | Configure and build all examples and tests. |
+| `HSM: Run example (Debug)` / `HSM: Run example (Release)` | Build the project, choose one of the seven examples, and run it with verbose CTest output. |
+| `HSM: Test (Debug)` / `HSM: Test (Release)` | Build the project and run the full CTest suite. |
+
+The tasks keep their build files in `code/build/vscode/debug` and `code/build/vscode/release`. Both directories are ignored by Git. The integrated terminal shows build messages, camera action traces, and test results.
 
 ## Integrating the library
 

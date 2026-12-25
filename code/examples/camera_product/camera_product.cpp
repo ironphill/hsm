@@ -100,6 +100,17 @@ void enter_storage(Storage leaf, const hsm::RegionTransition<Storage>*,
     context.log(leaf == Storage::Ready ? Action::StorageReady : Action::StorageMissing);
 }
 
+template<class Callback>
+int with_machine(CameraContext& context, Callback callback)
+{
+    CameraProduct product{
+        context,
+        {Capture::Previewing, select_capture, exit_capture, capture_effect, enter_capture},
+        {Storage::Missing, select_storage, nullptr, storage_effect, enter_storage}
+    };
+    return callback(product);
+}
+
 // Drain posted events in order and reject overflow or sustained event cycles.
 std::optional<hsm::DispatchResult> dispatch_with_followups(
     CameraProduct& product, CameraContext& context, Event event) noexcept
@@ -126,45 +137,41 @@ std::optional<hsm::DispatchResult> dispatch_with_followups(
 int run()
 {
     CameraContext context;
-    CameraProduct product{
-        context,
-        {Capture::Previewing, select_capture, exit_capture, capture_effect, enter_capture},
-        {Storage::Missing, select_storage, nullptr, storage_effect, enter_storage}
-    };
+    return with_machine(context, [&](CameraProduct& product) {
+        using Result = hsm::DispatchResult;
+        if (product.dispatch(Event::StartClip) != Result::InactiveOrBusy ||
+            !product.start() || product.start() ||
+            product.configuration() != Configuration{Capture::Previewing, Storage::Missing} ||
+            product.dispatch(Event::StartClip) != Result::Unhandled ||
+            product.dispatch(Event::MediumInserted) != Result::Handled ||
+            product.configuration() != Configuration{Capture::Previewing, Storage::Ready} ||
+            product.dispatch(Event::StartClip) != Result::Handled ||
+            product.configuration() != Configuration{Capture::Recording, Storage::Ready} ||
+            product.dispatch(Event::FrameReady) != Result::Handled ||
+            product.configuration() != Configuration{Capture::Recording, Storage::Ready} ||
+            dispatch_with_followups(product, context, Event::MediumRemoved) != Result::Handled ||
+            product.configuration() != Configuration{Capture::Previewing, Storage::Missing} ||
+            !product.stop() || product.configuration() || product.stop()) {
+            return 1;
+        }
 
-    using Result = hsm::DispatchResult;
-    if (product.dispatch(Event::StartClip) != Result::InactiveOrBusy ||
-        !product.start() || product.start() ||
-        product.configuration() != Configuration{Capture::Previewing, Storage::Missing} ||
-        product.dispatch(Event::StartClip) != Result::Unhandled ||
-        product.dispatch(Event::MediumInserted) != Result::Handled ||
-        product.configuration() != Configuration{Capture::Previewing, Storage::Ready} ||
-        product.dispatch(Event::StartClip) != Result::Handled ||
-        product.configuration() != Configuration{Capture::Recording, Storage::Ready} ||
-        product.dispatch(Event::FrameReady) != Result::Handled ||
-        product.configuration() != Configuration{Capture::Recording, Storage::Ready} ||
-        dispatch_with_followups(product, context, Event::MediumRemoved) != Result::Handled ||
-        product.configuration() != Configuration{Capture::Previewing, Storage::Missing} ||
-        !product.stop() || product.configuration() || product.stop()) {
-        return 1;
-    }
-
-    constexpr std::array<Action, 11> expected{
-        Action::ShowPreview, Action::StorageMissing, Action::StorageReady, Action::OpenClip,
-        Action::WriteClipFrame, Action::StopClipFrames, Action::MarkClipInterrupted,
-        Action::ShowPreview, Action::StorageMissing, Action::FlagClipForRecovery,
-        Action::DisableClipControl
-    };
-    if (context.trace_full || context.size != expected.size()) {
-        return 2;
-    }
-    for (std::size_t i = 0; i < expected.size(); ++i) {
-        if (context.trace[i] != expected[i]) {
+        constexpr std::array<Action, 11> expected{
+            Action::ShowPreview, Action::StorageMissing, Action::StorageReady, Action::OpenClip,
+            Action::WriteClipFrame, Action::StopClipFrames, Action::MarkClipInterrupted,
+            Action::ShowPreview, Action::StorageMissing, Action::FlagClipForRecovery,
+            Action::DisableClipControl
+        };
+        if (context.trace_full || context.size != expected.size()) {
             return 2;
         }
-        std::cout << action_name(context.trace[i]) << '\n';
-    }
-    return 0;
+        for (std::size_t i = 0; i < expected.size(); ++i) {
+            if (context.trace[i] != expected[i]) {
+                return 2;
+            }
+            std::cout << action_name(context.trace[i]) << '\n';
+        }
+        return 0;
+    });
 }
 
 } // namespace examples::camera_product

@@ -20,10 +20,9 @@ constexpr std::array scenario{
     Step{E::ResetFault, Status::Transitioned, S::Previewing}
 };
 
-// Run the library manager through a clip, a pause, and fault recovery.
-int run()
+template<class Callback>
+int with_machine(Callback callback)
 {
-    const hsm::Topology model{links};
     std::array<ClipState, state_count> states{
         ClipState{S::Recorder}, ClipState{S::Previewing}, ClipState{S::ClipSession},
         ClipState{S::Preparing}, ClipState{S::Recording}, ClipState{S::Paused},
@@ -33,19 +32,27 @@ int run()
     for (std::size_t i = 0; i < states.size(); ++i) {
         registry[i] = &states[i];
     }
+    static const hsm::Topology<S, state_count> model{links};
     Machine machine{model, registry};
+    return callback(machine);
+}
 
-    if (!machine.start()) {
-        return 1;
-    }
-    for (const auto& step : scenario) {
-        if (machine.dispatch(step.event) != step.result ||
-            machine.active_leaf() != step.leaf) {
-            machine.stop();
+// Run the library manager through a clip, a pause, and fault recovery.
+int run()
+{
+    return with_machine([](Machine& machine) {
+        if (!machine.start()) {
             return 1;
         }
-    }
-    return machine.stop() ? 0 : 1;
+        for (const auto& step : scenario) {
+            if (machine.dispatch(step.event) != step.result ||
+                machine.active_leaf() != step.leaf) {
+                machine.stop();
+                return 1;
+            }
+        }
+        return machine.stop() ? 0 : 1;
+    });
 }
 
 } // namespace examples::camera_clip

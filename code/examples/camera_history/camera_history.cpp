@@ -47,6 +47,14 @@ hsm::RegionDecision<Storage> select_storage(
     return {};
 }
 
+template<class Callback>
+bool with_machine(Context& context, Callback callback)
+{
+    Product product{context, {Capture::Previewing, select_capture},
+                    {Storage::Missing, select_storage}};
+    return callback(product);
+}
+
 // Exercise ordinary entry, H, H*, fallback and history clearing.
 bool test_exclusive_history()
 {
@@ -91,28 +99,28 @@ bool test_exclusive_history()
 bool test_product_history()
 {
     Context context;
-    Product product{context, {Capture::Previewing, select_capture},
-                    {Storage::Missing, select_storage}};
-    using Result = hsm::DispatchResult;
-    const Product::Configuration initial{Capture::Previewing, Storage::Missing};
-    const Product::Configuration ready{Capture::Previewing, Storage::Ready};
-    const Product::Configuration saved{Capture::Recording, Storage::Ready};
+    return with_machine(context, [](Product& product) {
+        using Result = hsm::DispatchResult;
+        const Product::Configuration initial{Capture::Previewing, Storage::Missing};
+        const Product::Configuration ready{Capture::Previewing, Storage::Ready};
+        const Product::Configuration saved{Capture::Recording, Storage::Ready};
 
-    return !product.saved_configuration() &&
-           product.start_from_history() &&
-           product.configuration() == initial &&
-           product.dispatch(Event::MediumInserted) == Result::Handled &&
-           product.configuration() == ready &&
-           product.dispatch(Event::Begin) == Result::Handled &&
-           product.configuration() == saved &&
-           product.stop() && !product.configuration() &&
-           product.saved_configuration() == saved &&
-           product.start_from_history() && product.configuration() == saved &&
-           product.stop() && product.start() && product.configuration() == initial &&
-           product.stop() && product.clear_history() &&
-           !product.saved_configuration() &&
-           product.start_from_history() && product.configuration() == initial &&
-           product.stop();
+        return !product.saved_configuration() &&
+               product.start_from_history() &&
+               product.configuration() == initial &&
+               product.dispatch(Event::MediumInserted) == Result::Handled &&
+               product.configuration() == ready &&
+               product.dispatch(Event::Begin) == Result::Handled &&
+               product.configuration() == saved &&
+               product.stop() && !product.configuration() &&
+               product.saved_configuration() == saved &&
+               product.start_from_history() && product.configuration() == saved &&
+               product.stop() && product.start() && product.configuration() == initial &&
+               product.stop() && product.clear_history() &&
+               !product.saved_configuration() &&
+               product.start_from_history() && product.configuration() == initial &&
+               product.stop();
+    });
 }
 
 // Return a failure code if either history demonstration fails.

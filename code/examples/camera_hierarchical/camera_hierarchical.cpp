@@ -14,42 +14,49 @@
 
 namespace examples::camera_hierarchical {
 
-// Check sibling transitions and a parent-owned exit without history.
-int run()
+using Machine = hsm::objects::HierarchicalMachine<Id, Event, 5>;
+
+template<class Callback>
+int with_machine(Trace& trace, Callback callback)
 {
-    Trace trace;
     PreviewState preview{trace};
     RecordingState recording{trace};
     PausedState paused{trace};
     ClipSessionState clip{trace};
     RootState on;
-    const hsm::Topology model{std::array{
+    static const hsm::Topology<Id, 5> model{std::array{
         Node{Id::On, std::nullopt},          // Previewing
         Node{Id::ClipSession, std::nullopt}, // Recording
         Node{Id::ClipSession, std::nullopt}, // Paused
-        Node{Id::On, Id::Recording},       // ClipSession
-        Node{std::nullopt, Id::Previewing}  // On
+        Node{Id::On, Id::Recording},         // ClipSession
+        Node{std::nullopt, Id::Previewing}   // On
     }};
-    hsm::objects::HierarchicalMachine<Id, Event, 5> machine{
-        model, {&preview, &recording, &paused, &clip, &on}
-    };
+    Machine machine{model, {&preview, &recording, &paused, &clip, &on}};
+    return callback(machine);
+}
 
-    const bool passed =
-        machine.start() &&
-        machine.dispatch(Event::StartClip) == Status::Transitioned &&
-        machine.dispatch(Event::Pause) == Status::Transitioned &&
-        machine.active_leaf() == Id::Paused &&
-        machine.dispatch(Event::FrameReady) == Status::Handled &&
-        machine.dispatch(Event::FinishClip) == Status::Transitioned &&
-        machine.active_leaf() == Id::Previewing &&
-        trace.matches({Action::ShowPreview, Action::OpenClip, Action::EnableFrameWrites,
-                       Action::SuspendFrameWrites, Action::ShowPaused,
-                       Action::CloseClip, Action::FinishClip, Action::ShowPreview});
-    machine.stop();
-    if (passed) {
-        trace.print("Hierarchical camera");
-    }
-    return passed ? 0 : 1;
+// Check sibling transitions and a parent-owned exit without history.
+int run()
+{
+    Trace trace;
+    return with_machine(trace, [&](Machine& machine) {
+        const bool passed =
+            machine.start() &&
+            machine.dispatch(Event::StartClip) == Status::Transitioned &&
+            machine.dispatch(Event::Pause) == Status::Transitioned &&
+            machine.active_leaf() == Id::Paused &&
+            machine.dispatch(Event::FrameReady) == Status::Handled &&
+            machine.dispatch(Event::FinishClip) == Status::Transitioned &&
+            machine.active_leaf() == Id::Previewing &&
+            trace.matches({Action::ShowPreview, Action::OpenClip, Action::EnableFrameWrites,
+                           Action::SuspendFrameWrites, Action::ShowPaused,
+                           Action::CloseClip, Action::FinishClip, Action::ShowPreview});
+        machine.stop();
+        if (passed) {
+            trace.print("Hierarchical camera");
+        }
+        return passed ? 0 : 1;
+    });
 }
 
 } // namespace examples::camera_hierarchical

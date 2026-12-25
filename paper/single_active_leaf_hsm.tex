@@ -2141,16 +2141,16 @@ and test presets for the Release configuration.
 
 \subsection{Storage and execution costs}
 
-The implementations use enum identifiers and fixed-size storage.
-The object-based managers call virtual hooks through their registries.
-The orthogonal product uses callback pointers and a tuple of active
-region leaves. The project needs a C++17
-standard library and requires no third-party runtime or scheduler.
-The history and product modules perform no dynamic allocation of their
-own. The application can place model data in read-only storage where
-the target permits, and can preallocate its context, event queue, and
-driver buffers. Callbacks and driver code contribute their own storage
-and execution costs.
+The library uses fixed-size storage and requires only the C++17
+standard library. The object-based managers call virtual hooks through
+fixed-size registries of application-owned states. The hierarchical
+manager uses a fixed-size stack buffer for its entry path. History slots
+and the orthogonal product's active and saved configurations also have
+fixed capacity. Starting, dispatching, and stopping a machine require
+no heap allocation from the library. The application can place model
+data in read-only storage where the target permits and preallocate its
+context, event queue, and driver buffers. Callbacks and driver code
+contribute their own storage and execution costs.
 
 Table~\ref{tab:footprint} reports \texttt{sizeof} for the concrete
 example types on 64-bit Windows with MSVC 19.29, in C++17 release
@@ -2184,11 +2184,15 @@ Camera demo context & 72 & The four-event FIFO, 16-action trace buffer, and book
 \subsection{Comparison with other C++ options}
 
 Table~\ref{tab:library-comparison} compares architecture and memory
-management. A numerical comparison of libraries would require the
-same state model and enabled features on the same target and toolchain.
-For the design in this article, the main advantages are a fixed memory
-layout for the supplied modules, a small dependency surface, and
-dispatch that can run inside an existing application loop.
+management. Boost.Statechart allocates state objects and internal data
+through its default allocator. Its custom allocator interface lets
+firmware use a fixed memory pool, which must be sized for peak demand
+\cite{boostperformance}. In this design, the application supplies the
+state objects up front, and the core uses fixed-capacity storage. This
+lets firmware budget state and dispatch storage without configuring an
+allocation pool for the machine. A numerical comparison of flash, RAM,
+or dispatch latency requires equivalent state models and features on
+the same target and toolchain.
 
 \begin{table}[htbp]
 \centering
@@ -2227,12 +2231,12 @@ Embedded Template Library &
 
 \subsection{Integration in embedded firmware}
 
-The design is especially useful in memory-constrained controllers that
-already deliver events through a main loop or an RTOS task. In a camera
-controller, the encoder and storage drivers can report readiness and
-faults through the application's queue. A single owning task processes
-those events and drains internal follow-ups before it takes the next
-external event. Queue capacity and the maximum number of follow-ups
+The design fits memory-constrained controllers that already deliver
+events through a bare-metal loop or a task in an RTOS such as FreeRTOS.
+In a camera controller, the encoder and storage drivers can report
+readiness and faults through the application's queue. A single owning
+task processes those events and drains internal follow-ups before taking
+the next external event. Queue capacity and the maximum number of follow-ups
 establish explicit resource limits. The module can also use a test
 context on a desktop while the firmware supplies real device actions.
 

@@ -9,6 +9,18 @@ This project contains a header-only C++17 library for flat and hierarchical stat
 
 The project addresses the control behavior of reactive systems. A composite state can own a resource or handle an event common to several substates. For example, a camera's clip session owns the encoder and output file while its active child switches between recording and paused. Both children can share the session's rule for closing the clip. Orthogonal regions extend the model to concerns that can change independently, such as capture and storage.
 
+## Contents
+
+- [How the library works](#how-the-library-works)
+  - [Hierarchy and transitions](#hierarchy-and-transitions)
+  - [History and orthogonal regions](#history-and-orthogonal-regions)
+  - [Memory and execution](#memory-and-execution)
+- [A minimal hierarchical camera](#a-minimal-hierarchical-camera)
+- [Build and test](#build-and-test)
+- [Use the library in another project](#use-the-library-in-another-project)
+- [Examples](#examples)
+- [Paper and license](#paper-and-license)
+
 ## How the library works
 
 | Component | Purpose |

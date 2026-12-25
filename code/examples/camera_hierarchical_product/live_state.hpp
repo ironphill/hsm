@@ -33,7 +33,7 @@ public:
         }
         const auto result = product_.dispatch(event);
         healthy_ = healthy_ && result != hsm::DispatchResult::InactiveOrBusy;
-        return result == hsm::DispatchResult::Handled ? Reply::handled() : Reply{};
+        return result == hsm::DispatchResult::Handled ? Reply::handled() : Reply::unhandled();
     }
 
     // Report whether the product stayed synchronized with the outer state.

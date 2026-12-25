@@ -28,7 +28,7 @@ public:
             trace_.add(Action::WriteFrame);
             return Reply::handled();
         }
-        return event == Event::Pause ? Reply::go(Id::Paused) : Reply{};
+        return event == Event::Pause ? Reply::go(Id::Paused) : Reply::unhandled();
     }
 };
 

@@ -24,7 +24,7 @@ public:
     // FinishClip is available to all children of the session.
     Reply handle(const Event& event) noexcept override
     {
-        return event == Event::FinishClip ? Reply::go(Id::Previewing) : Reply{};
+        return event == Event::FinishClip ? Reply::go(Id::Previewing) : Reply::unhandled();
     }
 
     // Record the transition action after closing the session.

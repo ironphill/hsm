@@ -26,7 +26,7 @@ public:
         if (event == Event::FrameReady) {
             return Reply::handled();
         }
-        return event == Event::Resume ? Reply::go(Id::Recording) : Reply{};
+        return event == Event::Resume ? Reply::go(Id::Recording) : Reply::unhandled();
     }
 };
 

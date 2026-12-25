@@ -23,7 +23,7 @@ public:
     // Allow PowerOff from any operating state.
     Reply handle(const Event& event) noexcept override
     {
-        return event == Event::PowerOff ? Reply::go(Id::Off) : Reply{};
+        return event == Event::PowerOff ? Reply::go(Id::Off) : Reply::unhandled();
     }
 };
 

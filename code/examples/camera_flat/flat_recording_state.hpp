@@ -28,7 +28,7 @@ public:
             trace_.add(Action::WriteFrame);
             return Reply::handled();
         }
-        return event == Event::FinishClip ? Reply::go(Id::Previewing) : Reply{};
+        return event == Event::FinishClip ? Reply::go(Id::Previewing) : Reply::unhandled();
     }
 };
 

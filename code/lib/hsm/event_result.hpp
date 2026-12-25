@@ -31,6 +31,12 @@ struct EventResult {
     TransitionKind kind = TransitionKind::External;
     HistoryEntry entry = HistoryEntry::Initial;
 
+    // Leave an event unhandled.
+    static EventResult unhandled() noexcept
+    {
+        return {};
+    }
+
     // Consume an event without a state change.
     static EventResult handled() noexcept
     {

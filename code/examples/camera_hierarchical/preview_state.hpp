@@ -24,7 +24,7 @@ public:
     // Handle StartClip by targeting ClipSession.
     Reply handle(const Event& event) noexcept override
     {
-        return event == Event::StartClip ? Reply::go(Id::ClipSession) : Reply{};
+        return event == Event::StartClip ? Reply::go(Id::ClipSession) : Reply::unhandled();
     }
 };
 

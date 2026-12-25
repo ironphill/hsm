@@ -3,56 +3,35 @@
 
 # Implementing Hierarchical State Machines in C++17
 
-[HSM foundations and David Harel's original statecharts paper](doc/hsm-foundations.md)
+This lightweight, header-only C++17 library implements flat and hierarchical state machines (HSMs). It depends only on the C++17 standard library.
 
-This project contains a header-only C++17 library for flat and hierarchical state machines, a paper explaining the design, and seven runnable camera examples. The library uses fixed-size storage, needs only the C++17 standard library, and leaves event delivery and scheduling to the application.
-
-The project addresses the control behavior of reactive systems. A composite state can own a resource or handle an event common to several substates. For example, a camera's clip session owns the encoder and output file while its active child switches between recording and paused. Both children can share the session's rule for closing the clip. Orthogonal regions extend the model to concerns that can change independently, such as capture and storage.
+In a hierarchical state machine, related states can share event handlers and resources through a common parent. The [HSM foundations guide](doc/hsm-foundations.md) introduces this approach to system design and links to David Harel's original paper on statecharts.
 
 ## Contents
 
-- [How the library works](#how-the-library-works)
-  - [Hierarchy and transitions](#hierarchy-and-transitions)
-  - [History and orthogonal regions](#history-and-orthogonal-regions)
-  - [Memory and execution](#memory-and-execution)
-- [A minimal hierarchical camera](#a-minimal-hierarchical-camera)
+- [Key features](#key-features)
+- [Quick example](#quick-example)
 - [Build and test](#build-and-test)
-- [Use the library in another project](#use-the-library-in-another-project)
-- [Examples](#examples)
+- [Integrating the library](#integrating-the-library)
+- [Reference examples](#reference-examples)
+- [Documentation](#documentation)
 - [Paper and license](#paper-and-license)
 
-## How the library works
+## Key features
 
-| Component | Purpose |
-|---|---|
-| `State<Id, Event>` and `EventResult<Id>` | The application implements `handle()` and any `on_entry()`, `on_exit()`, or `on_transition()` actions it needs. A handler returns `unhandled()`, `handled()`, or `go(target)` to report its decision. |
-| `FlatMachine<Id, Event, N>` | Runs a single active state. The application supplies a state object for each enum index in a fixed-size registry of `std::reference_wrapper`s. |
-| `Topology<Id, N>` | Stores and validates an exclusive state hierarchy. Each enum index identifies a node with an optional parent and an optional initial child. |
-| `HierarchicalMachine<Id, Event, N>` | Runs a validated topology with one active leaf and its ancestors. It dispatches events, calculates the exit and entry paths, and invokes actions in order. |
-| `History<Id, N>` | Records the last active child of each exited composite and resolves shallow or deep history entry. A hierarchical machine can use this helper when constructed with it. |
-| `OrthogonalProduct<Event, Context, States...>` | Coordinates two or more regions. Each region supplies a selector and optional lifecycle and effect callbacks. The product stores one active leaf per region. |
+- Flat machines and hierarchical machines with nested states
+- External and local transitions in hierarchical machines
+- Entry, exit, and transition actions
+- Shallow and deep history
+- Orthogonal regions that respond to the same event
+- Fixed-capacity storage for embedded systems
+- No heap allocation by the core during startup, dispatch, or shutdown
 
-### Hierarchy and transitions
+See [Library architecture](doc/library-architecture.md) for the dispatch rules, memory requirements, and object lifetimes.
 
-An exclusive hierarchy has one active leaf. Its parent chain identifies every active composite. The dispatcher offers an event to the leaf and walks up the parent links while the event remains unhandled. The first state that consumes the event or requests a transition determines the outcome.
+## Quick example
 
-For a transition, the machine exits the descendants of the retained ancestor, starting at the active leaf. It runs the action on the state that declared the transition, then enters the destination path from top to bottom. An external transition retains the deepest common proper ancestor of the declaring state and the declared target. If there is no such ancestor, the exit and entry paths include the root. A local transition to a proper descendant retains the declaring composite. A composite target follows its initial-child links until a leaf is reached, unless the transition requests history entry.
-
-### History and orthogonal regions
-
-**Shallow history** restores the last active immediate child of a composite and follows that child's initial links. **Deep history** follows remembered children through the hierarchy. With no saved history, a history transition follows ordinary initial entry. The history helper can also clear one saved slot or a whole subtree.
-
-An **orthogonal product** gives every region selector the same pre-event configuration. After selection, it runs exits in reverse region order, then runs effects for regions that consumed the event or selected a transition. It publishes the full new configuration before running entries. Effects and entries run in declaration order. The application can start and stop a product from an outer state's lifecycle actions, and can restore the product's last saved tuple with `start_from_history()`.
-
-### Memory and execution
-
-The core performs no heap allocation during startup, dispatch, or shutdown. State objects are supplied by the application. Registries, history slots, and region configurations have fixed capacity, and hierarchical entry uses a fixed-size local array. Firmware can budget this storage together with its stack, event queue, driver buffers, and callback costs.
-
-Dispatch is synchronous. Call the machine from one owning event loop or task, or serialize access in the application. The application supplies any queue and controls when internally posted events are delivered. Keep borrowed state objects and any topology, history, or context alive for the machine's lifetime. Call `stop()` to run exit actions before releasing the resources those actions use.
-
-## A minimal hierarchical camera
-
-`StartClip` enters `ClipSession` through its default child `Recording`. `Pause` changes the active child to `Paused` while the session stays active. `FinishClip` is handled by the session and returns to `Previewing` from either child.
+A camera can pause recording without closing the output file. The parent state `ClipSession` manages the file and encoder, while its children control whether the camera writes frames. A single `FinishClip` handler on the parent works in both `Recording` and `Paused`.
 
 ```mermaid
 stateDiagram-v2
@@ -67,78 +46,17 @@ stateDiagram-v2
     }
 ```
 
-The program below checks that sequence through the public API. The node table and state registry both follow the order of `Id`.
+Once the states and hierarchy are registered, the application drives the machine by dispatching events.
 
 ```cpp
-#include "hsm/hierarchical_machine.hpp"
-
-#include <array>
-#include <optional>
-
-enum class Id { On, Previewing, ClipSession, Recording, Paused };
-enum class Event { StartClip, Pause, FinishClip };
-
-using Reply = hsm::objects::EventResult<Id>;
-using Status = hsm::objects::DispatchResult;
-
-class CameraState final : public hsm::objects::State<Id, Event> {
-public:
-    explicit CameraState(Id id) noexcept : id_(id) {}
-
-    Reply handle(const Event& event) noexcept override
-    {
-        if (id_ == Id::Previewing && event == Event::StartClip) {
-            return Reply::go(Id::ClipSession);
-        }
-        if (id_ == Id::Recording && event == Event::Pause) {
-            return Reply::go(Id::Paused);
-        }
-        if (id_ == Id::ClipSession && event == Event::FinishClip) {
-            return Reply::go(Id::Previewing);
-        }
-        return Reply::unhandled();
-    }
-
-private:
-    Id id_;
-};
-
-int main()
-{
-    using Node = hsm::TopologyNode<Id>;
-    const hsm::Topology model{std::array{
-        Node{std::nullopt, Id::Previewing},    // On
-        Node{Id::On, std::nullopt},           // Previewing
-        Node{Id::On, Id::Recording},         // ClipSession
-        Node{Id::ClipSession, std::nullopt},  // Recording
-        Node{Id::ClipSession, std::nullopt}   // Paused
-    }};
-
-    CameraState on{Id::On};
-    CameraState preview{Id::Previewing};
-    CameraState session{Id::ClipSession};
-    CameraState recording{Id::Recording};
-    CameraState paused{Id::Paused};
-    hsm::objects::HierarchicalMachine<Id, Event, 5> machine{
-        model, {&on, &preview, &session, &recording, &paused}
-    };
-
-    if (!machine.start()) {
-        return 1;
-    }
-    const bool passed =
-        machine.active_leaf() == Id::Previewing &&
-        machine.dispatch(Event::StartClip) == Status::Transitioned &&
-        machine.active_leaf() == Id::Recording &&
-        machine.dispatch(Event::Pause) == Status::Transitioned &&
-        machine.active_leaf() == Id::Paused &&
-        machine.dispatch(Event::FinishClip) == Status::Transitioned &&
-        machine.active_leaf() == Id::Previewing;
-    return machine.stop() && passed ? 0 : 1;
-}
+machine.start();                     // Previewing
+machine.dispatch(Event::StartClip);  // Recording
+machine.dispatch(Event::Pause);      // Paused
+machine.dispatch(Event::FinishClip); // Previewing
+machine.stop();
 ```
 
-In the full camera example, `ClipSession` uses entry and exit actions to open and close the simulated clip. When `Paused` leaves `FinishClip` unhandled, the machine finds the handler on `ClipSession`, exits `Paused` and `ClipSession`, runs the session's transition action, and enters `Previewing`. [Hierarchical camera example](code/examples/camera_hierarchical/camera_hierarchical.cpp)
+[Getting started](doc/getting-started.md) walks through the hierarchy, the event handlers, and a complete C++17 program that checks each transition.
 
 ## Build and test
 
@@ -159,13 +77,13 @@ cmake --build --preset vs2019-debug
 ctest --preset vs2019-debug
 ```
 
-Use `vs2019-release` for the build and test commands to exercise Release. CTest runs the seven example programs and the library test suites. The `hsm-unit` label selects the library tests, which cover topology validation, event results, lifecycle order, history, and orthogonal dispatch. The test README explains every case and how to run it individually. [Test README](code/tests/README.md)
+To build and test the Release configuration, use `vs2019-release` in the last two commands.
 
-GitHub Actions runs CTest on Windows and Ubuntu in Debug and Release for pushes and pull requests. [CI workflow](.github/workflows/ci.yml)
+CTest runs all seven examples and the library tests. Add `-L hsm-unit` to either CTest command to run only the [library tests](code/tests/README.md). The [GitHub Actions workflow](.github/workflows/ci.yml) runs both Debug and Release builds on Windows and Ubuntu for every push and pull request.
 
-## Use the library in another project
+## Integrating the library
 
-Add `code/lib` from this repository as a CMake subdirectory and link its interface target. For example, if the repository is available at `third_party/hsm`, use the following in your application.
+Add `code/lib` as a CMake subdirectory and link your application to the `hsm::hsm` interface target. The following example assumes the repository is in `third_party/hsm`.
 
 ```cmake
 set(CMAKE_CXX_STANDARD 17)
@@ -179,7 +97,7 @@ target_link_libraries(my_app PRIVATE hsm::hsm)
 
 The headers are under `code/lib/hsm/`. For a build without CMake, add `code/lib` to the compiler's include path, compile in C++17 mode, and include the relevant `hsm/*.hpp` headers.
 
-## Examples
+## Reference examples
 
 | Program | Demonstrates |
 |---|---|
@@ -191,12 +109,20 @@ The headers are under `code/lib/hsm/`. For a build without CMake, add `code/lib`
 | [`camera_hierarchical_product`](code/examples/camera_hierarchical_product) | An outer power and standby hierarchy that starts and stops an orthogonal capture and storage product. |
 | [`camera_history`](code/examples/camera_history) | History fallback and clearing in an exclusive hierarchy, and restoration of an orthogonal product's full tuple. |
 
-The examples use simulated actions. They can run on a desktop and check their resulting state configurations or action traces through CTest.
+The examples simulate camera operations and verify state configurations or action traces. They run on a desktop without camera hardware.
+
+## Documentation
+
+| Guide | What it covers |
+|---|---|
+| [HSM foundations](doc/hsm-foundations.md) | Statecharts, hierarchy, history, and orthogonal regions illustrated with diagrams. |
+| [Getting started](doc/getting-started.md) | A complete camera recorder example with build instructions and expected results. |
+| [Library architecture](doc/library-architecture.md) | The C++ interfaces, transition paths, callback order, and memory use. |
+| [Test documentation](code/tests/README.md) | What each test verifies and how to run it individually. |
+| [Research paper](paper/single_active_leaf_hsm.tex) | Statechart semantics, implementation choices, and costs for embedded systems. |
 
 ## Paper and license
 
-The paper explains statechart semantics, exit and entry path computation, the camera examples, and storage and execution costs for embedded use. [LaTeX source](paper/single_active_leaf_hsm.tex)
+To build the PDF from the [LaTeX source](paper/single_active_leaf_hsm.tex), run `latexmk -pdf single_active_leaf_hsm.tex` from `paper/`. The build requires TikZ, `float`, `geometry`, `hyperref`, and `url`.
 
-To build the PDF, run `latexmk -pdf single_active_leaf_hsm.tex` from `paper/` with a LaTeX installation that includes TikZ. The source also uses `float`, `geometry`, `hyperref`, and `url`.
-
-The project is released under the MIT License. [LICENSE](LICENSE)
+The project is available under the [MIT License](LICENSE).

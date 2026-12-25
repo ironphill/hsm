@@ -3,12 +3,7 @@
 
 # Implementing Hierarchical State Machines in C++17
 
-> **The paper that introduced statecharts**
->
-> David Harel, *Statecharts: A Visual Formalism for Complex Systems*.
-> *Science of Computer Programming*, 8(3), 231–274 (1987).
-> Harel shows how hierarchy, concurrency, and communication give state diagrams a compact way to describe complex reactive systems.
-> [Read the paper](<https://doi.org/10.1016/0167-6423(87)90035-9>)
+[HSM foundations and David Harel's original statecharts paper](doc/hsm-foundations.md)
 
 This project contains a header-only C++17 library for flat and hierarchical state machines, a paper explaining the design, and seven runnable camera examples. The library uses fixed-size storage, needs only the C++17 standard library, and leaves event delivery and scheduling to the application.
 

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Copyright (c) 2026 Felix Tsipis
+# SPDX-License-Identifier: MIT
+
+set -euo pipefail
+
+# Read the index so a partial commit checks exactly the content Git will record.
+git diff --cached --name-only --diff-filter=ACMR -z -- 'code/*.cpp' 'code/*.h' 'code/*.hpp' |
+while IFS= read -r -d '' file; do
+    if ! git cat-file blob ":$file" |
+        clang-format --style=file --assume-filename="$file" --dry-run --Werror; then
+        printf 'Check formatting in %s, then stage the intended changes again.\n' "$file" >&2
+        exit 1
+    fi
+done

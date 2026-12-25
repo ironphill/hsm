@@ -81,6 +81,8 @@ To build and test the Release configuration, use `vs2019-release` in the last tw
 
 CTest runs all seven examples and the library tests. Add `-L hsm-unit` to either CTest command to run only the [library tests](code/tests/README.md). The [GitHub Actions workflow](.github/workflows/ci.yml) runs both Debug and Release builds on Windows and Ubuntu for every push and pull request.
 
+**C++ formatting.** Use clang-format 22.1.2 to match CI. To enable the [pre-commit hook](.githooks/pre-commit), run `git config --local core.hooksPath .githooks` once per clone. The hook checks the staged contents of changed C++ files without modifying them. If a check fails, run `clang-format -i <file>`, review the diff, and stage the intended changes again. CI checks all tracked C++ files on pushes and pull requests.
+
 ## Integrating the library
 
 Add `code/lib` as a CMake subdirectory and link your application to the `hsm::hsm` interface target. The following example assumes the repository is in `third_party/hsm`.

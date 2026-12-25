@@ -9,6 +9,22 @@ permissions:
   contents: read
 
 jobs:
+  format:
+    name: C++ formatting
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check formatting with clang-format 22.1.2
+        shell: bash
+        run: |
+          git ls-files -z -- 'code/*.cpp' 'code/*.h' 'code/*.hpp' |
+            xargs -0 -r pipx run --spec clang-format==22.1.2 clang-format --style=file --dry-run --Werror --
+
   test:
     name: ${{ matrix.os }} / ${{ matrix.configuration }}
     runs-on: ${{ matrix.os }}

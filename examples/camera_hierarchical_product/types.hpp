@@ -15,7 +15,7 @@ enum class Capture { Previewing, Recording };
 enum class Storage { Missing, Ready };
 
 using State = hsm::objects::State<Id, Event>;
-using Reply = hsm::objects::EventResult<Id>;
+using Reaction = hsm::objects::EventResult<Id>;
 using Status = hsm::objects::DispatchResult;
 using Node = hsm::TopologyNode<Id>;
 

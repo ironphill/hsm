@@ -17,7 +17,7 @@ public:
     ~RootState() override = default;
 
     // Leave events unhandled at the structural root.
-    Reply handle(const Event&) noexcept override { return {}; }
+    Reaction handle(const Event&) noexcept override { return {}; }
 };
 
 } // namespace examples::camera_hierarchical_product

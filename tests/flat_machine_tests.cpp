@@ -16,7 +16,7 @@ enum class Id { First, Second, Count };
 enum class Event { Step, Nested };
 using Machine = hsm::objects::FlatMachine<Id, Event, 2>;
 using Probe = hsm_test::RecordingState<Id, Event>;
-using Reply = Probe::Reply;
+using Reaction = Probe::Reaction;
 using hsm::HistoryEntry;
 using hsm::objects::DispatchResult;
 using hsm::objects::Outcome;
@@ -43,7 +43,7 @@ void registry_uses_live_references() {
     Machine::Registry registry{first, second};
     Machine machine{registry};
     registry[0] = StateRef{second};
-    first.reply = Reply::handled();
+    first.reaction = Reaction::handled();
 
     HSM_CHECK(machine.start(Id::First));
     HSM_CHECK(machine.dispatch(Event::Step) == DispatchResult::Handled);
@@ -90,11 +90,11 @@ void handled_and_unhandled_events() {
     Fixture f;
     HSM_CHECK(f.machine.start(Id::First));
     f.trace.clear();
-    f.second.reply = Reply::go(Id::First);
+    f.second.reaction = Reaction::go(Id::First);
 
     HSM_CHECK(f.machine.dispatch(Event::Step) == DispatchResult::Unhandled);
     HSM_CHECK(f.machine.current() == Id::First);
-    f.first.reply = Reply::handled();
+    f.first.reaction = Reaction::handled();
     HSM_CHECK(f.machine.dispatch(Event::Nested) == DispatchResult::Handled);
     HSM_CHECK(f.machine.current() == Id::First);
     HSM_CHECK(f.trace.matches(
@@ -106,7 +106,7 @@ void external_transition_order() {
     Fixture f;
     HSM_CHECK(f.machine.start(Id::First));
     f.trace.clear();
-    f.first.reply = Reply::go(Id::Second);
+    f.first.reaction = Reaction::go(Id::Second);
 
     HSM_CHECK(f.machine.dispatch(Event::Step) == DispatchResult::Transitioned);
     HSM_CHECK(f.machine.current() == Id::Second);
@@ -121,7 +121,7 @@ void external_self_transition() {
     Fixture f;
     HSM_CHECK(f.machine.start(Id::First));
     f.trace.clear();
-    f.first.reply = Reply::go(Id::First);
+    f.first.reaction = Reaction::go(Id::First);
 
     HSM_CHECK(f.machine.dispatch(Event::Step) == DispatchResult::Transitioned);
     HSM_CHECK(f.machine.current() == Id::First);
@@ -135,15 +135,16 @@ void external_self_transition() {
 void invalid_transitions_are_rejected() {
     Fixture f;
     HSM_CHECK(f.machine.start(Id::First));
-    const Reply invalid[] = {{Outcome::Transition, std::nullopt},
-                             Reply::go(static_cast<Id>(-1)),
-                             Reply::go(Id::Count),
-                             Reply::go(Id::Second, TransitionKind::Local),
-                             Reply::go(Id::Second, TransitionKind::External, HistoryEntry::Shallow),
-                             Reply::go(Id::Second, TransitionKind::External, HistoryEntry::Deep)};
-    for (const auto& reply : invalid) {
+    const Reaction invalid[] = {
+        {Outcome::Transition, std::nullopt},
+        Reaction::go(static_cast<Id>(-1)),
+        Reaction::go(Id::Count),
+        Reaction::go(Id::Second, TransitionKind::Local),
+        Reaction::go(Id::Second, TransitionKind::External, HistoryEntry::Shallow),
+        Reaction::go(Id::Second, TransitionKind::External, HistoryEntry::Deep)};
+    for (const auto& reaction : invalid) {
         f.trace.clear();
-        f.first.reply = reply;
+        f.first.reaction = reaction;
         HSM_CHECK(f.machine.dispatch(Event::Step) == DispatchResult::InvalidTransition);
         HSM_CHECK(f.machine.current() == Id::First);
         HSM_CHECK(f.trace.matches({{Hook::Handle, Id::First, Event::Step}}));
@@ -168,7 +169,7 @@ void reentrant_operations_are_rejected() {
     };
     f.first.observe = probe;
     f.second.observe = probe;
-    f.first.reply = Reply::go(Id::Second);
+    f.first.reaction = Reaction::go(Id::Second);
 
     HSM_CHECK(f.machine.start(Id::First));
     published = Id::First;

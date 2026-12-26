@@ -31,9 +31,9 @@ The example uses one `CameraState` class and creates a separate object for each 
 | `Pause` | `Recording` | `Paused` |
 | `FinishClip` | `ClipSession` | `Previewing` |
 
-A matching handler returns `Reply::go(target)`. Otherwise it returns `Reply::unhandled()`, so the machine tries the parent. For example, `Paused` leaves `FinishClip` unhandled. The handler on `ClipSession` requests a transition to `Previewing`, so the machine exits `Paused` and `ClipSession` and enters `Previewing`.
+A matching handler returns `Reaction::go(target)`. Otherwise it returns `Reaction::unhandled()`, so the machine tries the parent. For example, `Paused` leaves `FinishClip` unhandled. The handler on `ClipSession` requests a transition to `Previewing`, so the machine exits `Paused` and `ClipSession` and enters `Previewing`.
 
-To consume an event without changing state or passing it to the parent, return `Reply::handled()`.
+To consume an event without changing state or passing it to the parent, return `Reaction::handled()`.
 
 ## 3. Register the states
 
@@ -64,25 +64,25 @@ Start in the HSM repository root, where you can find [CMakeLists.txt](../CMakeLi
 enum class Id { On, Previewing, ClipSession, Recording, Paused };
 enum class Event { StartClip, Pause, FinishClip };
 
-using Reply = hsm::objects::EventResult<Id>;
+using Reaction = hsm::objects::EventResult<Id>;
 using Status = hsm::objects::DispatchResult;
 
 class CameraState final : public hsm::objects::State<Id, Event> {
 public:
     explicit CameraState(Id id) noexcept : id_(id) {}
 
-    Reply handle(const Event& event) noexcept override
+    Reaction handle(const Event& event) noexcept override
     {
         if (id_ == Id::Previewing && event == Event::StartClip) {
-            return Reply::go(Id::ClipSession);
+            return Reaction::go(Id::ClipSession);
         }
         if (id_ == Id::Recording && event == Event::Pause) {
-            return Reply::go(Id::Paused);
+            return Reaction::go(Id::Paused);
         }
         if (id_ == Id::ClipSession && event == Event::FinishClip) {
-            return Reply::go(Id::Previewing);
+            return Reaction::go(Id::Previewing);
         }
-        return Reply::unhandled();
+        return Reaction::unhandled();
     }
 
 private:

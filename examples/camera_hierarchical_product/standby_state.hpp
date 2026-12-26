@@ -17,8 +17,8 @@ public:
     ~StandbyState() override = default;
 
     // Wake into Live and start both regions.
-    Reply handle(const Event& event) noexcept override {
-        return event == Event::Wake ? Reply::go(Id::Live) : Reply::unhandled();
+    Reaction handle(const Event& event) noexcept override {
+        return event == Event::Wake ? Reaction::go(Id::Live) : Reaction::unhandled();
     }
 };
 

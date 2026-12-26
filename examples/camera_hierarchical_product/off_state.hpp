@@ -17,8 +17,8 @@ public:
     ~OffState() override = default;
 
     // Power on and follow Powered's default entry to Live.
-    Reply handle(const Event& event) noexcept override {
-        return event == Event::PowerOn ? Reply::go(Id::Powered) : Reply::unhandled();
+    Reaction handle(const Event& event) noexcept override {
+        return event == Event::PowerOn ? Reaction::go(Id::Powered) : Reaction::unhandled();
     }
 };
 

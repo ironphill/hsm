@@ -26,13 +26,13 @@ public:
     void on_exit() noexcept override { _healthy = _product.stop() && _healthy; }
 
     // Leave Live on Sleep and offer other events to the active regions.
-    Reply handle(const Event& event) noexcept override {
+    Reaction handle(const Event& event) noexcept override {
         if (event == Event::Sleep) {
-            return Reply::go(Id::Standby);
+            return Reaction::go(Id::Standby);
         }
         const auto result = _product.dispatch(event);
         _healthy = _healthy && result != hsm::DispatchResult::InactiveOrBusy;
-        return result == hsm::DispatchResult::Handled ? Reply::handled() : Reply::unhandled();
+        return result == hsm::DispatchResult::Handled ? Reaction::handled() : Reaction::unhandled();
     }
 
     // Report whether the product stayed synchronized with the outer state.

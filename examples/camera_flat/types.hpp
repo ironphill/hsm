@@ -14,7 +14,7 @@ enum class CameraEvent { StartClip, FrameReady, FinishClip };
 
 using Id = CameraStateId;
 using Event = CameraEvent;
-using Reply = hsm::objects::EventResult<Id>;
+using Reaction = hsm::objects::EventResult<Id>;
 using Status = hsm::objects::DispatchResult;
 
 } // namespace examples::camera_flat

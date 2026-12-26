@@ -34,7 +34,7 @@ enum class Event {
 using S = StateId;
 using E = Event;
 using Link = hsm::TopologyNode<S>;
-using Reply = hsm::objects::EventResult<S>;
+using Reaction = hsm::objects::EventResult<S>;
 using Status = hsm::objects::DispatchResult;
 
 constexpr auto state_count = static_cast<std::size_t>(S::Count);

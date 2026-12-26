@@ -23,7 +23,7 @@ public:
     ~ClipState() override = default;
 
     // Select this state's rule and run its action for a targetless event.
-    Reply handle(const E& event) noexcept override;
+    Reaction handle(const E& event) noexcept override;
 
     // Run this state's entry action when the manager enters it.
     void on_entry() noexcept override;

@@ -17,16 +17,16 @@ public:
     ~OffState() override = default;
 
     // Choose ordinary, shallow-history, or deep-history entry into On.
-    Reply handle(const Event& event) noexcept override {
+    Reaction handle(const Event& event) noexcept override {
         using hsm::HistoryEntry;
         using hsm::objects::TransitionKind;
         switch (event) {
         case Event::PowerOn:
-            return Reply::go(Id::On);
+            return Reaction::go(Id::On);
         case Event::ResumeShallow:
-            return Reply::go(Id::On, TransitionKind::External, HistoryEntry::Shallow);
+            return Reaction::go(Id::On, TransitionKind::External, HistoryEntry::Shallow);
         case Event::ResumeDeep:
-            return Reply::go(Id::On, TransitionKind::External, HistoryEntry::Deep);
+            return Reaction::go(Id::On, TransitionKind::External, HistoryEntry::Deep);
         default:
             return {};
         }

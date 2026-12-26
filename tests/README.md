@@ -37,7 +37,7 @@ CTest prefix `hsm.event_result.`
 
 | Case | Setup and expected behavior |
 |---|---|
-| `unhandled_default` | Constructs a default reply and calls `unhandled()`. Both produce `Unhandled` with an empty target, external transition kind, and ordinary entry mode. |
+| `unhandled_default` | Default-constructs a `Reaction` and calls `unhandled()`. Both produce `Unhandled` with an empty target, external transition kind, and ordinary entry mode. |
 | `handled_has_no_target` | Calls `handled()` and checks `Handled`, an empty target, and the default kind and entry mode. The result describes consumption without a state change. |
 | `transition_metadata` | Compares `go(First)` with `go(Second, Local, Deep)`. Both produce `Transition` with the requested target. The ordinary form supplies `External` and `Initial`, and the explicit form preserves `Local` and `Deep`. |
 
@@ -80,7 +80,7 @@ CTest prefix `hsm.flat_machine.`
 
 | Case | Setup and expected behavior |
 |---|---|
-| `registry_uses_live_references` | Compile-time checks cover construction from a state lvalue and rejection of temporary states, `nullptr`, and an empty registry. At runtime the caller rebinds its copy of a registry slot after constructing the machine. The machine uses its original binding and observes a subsequent change to that state's reply. |
+| `registry_uses_live_references` | Compile-time checks cover construction from a state lvalue and rejection of temporary states, `nullptr`, and an empty registry. At runtime the caller rebinds its copy of a registry slot after constructing the machine. The machine uses its original binding and observes a subsequent change to that state's reaction. |
 | `start_stop_and_restart` | Checks inactive dispatch and stop, starts `Second`, and rejects a second start while it is active. Stops and restarts in `First`, verifying that each successful start or stop invokes exactly the matching entry or exit hook. |
 | `invalid_initial_ids` | Attempts to start with negative and out-of-range IDs. Both fail with an empty current state and no lifecycle calls. A subsequent valid start and stop succeed. |
 | `handled_and_unhandled_events` | Sends two events to `First`, which ignores one and consumes the other. Checks both dispatch results and confirms that `First` remains active, `Second` is never offered either event, and no lifecycle or transition action runs. |
@@ -99,7 +99,7 @@ CTest prefix `hsm.hierarchical_machine.`
 | `rejects_invalid_model` | Removes the root default from a model with children and supplies a full registry. Start fails without entering anything, and dispatch reports `InactiveOrBusy`. |
 | `rejects_incomplete_registry` | Leaves the `Service` slot null on a branch that is inactive at startup. Start still fails before any entry callback, verifying the requirement for a complete registry. |
 | `leaf_can_handle_without_bubbling` | Configures `Idle` to consume the event and `Online` to request a transition if called. Only `Idle` receives it, the result is `Handled`, and the active leaf remains `Idle`. |
-| `unhandled_event_bubbles_to_root` | Enters `Recording` and leaves every relevant reply unhandled. Observes `Recording`, `Session`, `Online`, and `Root` in that order. The leaf remains `Recording` and dispatch returns `Unhandled`. |
+| `unhandled_event_bubbles_to_root` | Enters `Recording` and has each state return `Reaction::unhandled()`. Observes `Recording`, `Session`, `Online`, and `Root` in that order. The leaf remains `Recording` and dispatch returns `Unhandled`. |
 | `parent_transition_exits_active_branch` | From `Recording`, lets the event bubble to `Online`, which targets `Offline`. Exits start at `Recording` and continue through `Session` and `Online`. The action belongs to `Online` and receives `Offline` as the target. Entry follows `Offline` to `Standby` and retains `Root`. |
 | `composite_target_enters_default_child` | Transitions from `Idle` to `Session`. The transition action receives `Session` as the declared target. Entry runs for `Session` and then `Recording`, which becomes the active leaf. `Online` stays active. |
 | `sibling_transition_retains_common_parent` | Transitions from `Recording` to `Paused` under `Session`. Only `Recording` exits and `Paused` enters, with the action owned by `Recording`. `Session` and its ancestors stay active. |

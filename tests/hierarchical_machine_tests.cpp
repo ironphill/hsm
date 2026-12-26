@@ -25,7 +25,7 @@ using hsm_test::branching::nodes;
 using hsm_test::branching::state_count;
 using Machine = hsm::objects::HierarchicalMachine<Id, Event, state_count>;
 using Probe = hsm_test::RecordingState<Id, Event>;
-using Reply = Probe::Reply;
+using Reaction = Probe::Reaction;
 
 struct States {
     hsm_test::Trace<Probe::Call> trace;
@@ -58,7 +58,7 @@ struct HistoryFixture {
 };
 
 void reach_recording(Machine& machine, States& states) {
-    states[Id::Idle].reply = Reply::go(Id::Session);
+    states[Id::Idle].reaction = Reaction::go(Id::Session);
     HSM_CHECK(machine.dispatch(Event::Step) == DispatchResult::Transitioned);
     HSM_CHECK(machine.active_leaf() == Id::Recording);
     states.trace.clear();
@@ -66,7 +66,7 @@ void reach_recording(Machine& machine, States& states) {
 
 void reach_paused(Machine& machine, States& states) {
     reach_recording(machine, states);
-    states[Id::Recording].reply = Reply::go(Id::Paused);
+    states[Id::Recording].reaction = Reaction::go(Id::Paused);
     HSM_CHECK(machine.dispatch(Event::Step) == DispatchResult::Transitioned);
     HSM_CHECK(machine.active_leaf() == Id::Paused);
     states.trace.clear();
@@ -125,8 +125,8 @@ void leaf_can_handle_without_bubbling() {
     Fixture f;
     HSM_CHECK(f.machine.start());
     f.states.trace.clear();
-    f.states[Id::Idle].reply = Reply::handled();
-    f.states[Id::Online].reply = Reply::go(Id::Offline);
+    f.states[Id::Idle].reaction = Reaction::handled();
+    f.states[Id::Online].reaction = Reaction::go(Id::Offline);
 
     HSM_CHECK(f.machine.dispatch(Event::Step) == DispatchResult::Handled);
     HSM_CHECK(f.machine.active_leaf() == Id::Idle);
@@ -152,7 +152,7 @@ void parent_transition_exits_active_branch() {
     Fixture f;
     HSM_CHECK(f.machine.start());
     reach_recording(f.machine, f.states);
-    f.states[Id::Online].reply = Reply::go(Id::Offline);
+    f.states[Id::Online].reaction = Reaction::go(Id::Offline);
 
     HSM_CHECK(f.machine.dispatch(Event::Step) == DispatchResult::Transitioned);
     HSM_CHECK(f.machine.active_leaf() == Id::Standby);
@@ -172,7 +172,7 @@ void composite_target_enters_default_child() {
     Fixture f;
     HSM_CHECK(f.machine.start());
     f.states.trace.clear();
-    f.states[Id::Idle].reply = Reply::go(Id::Session);
+    f.states[Id::Idle].reaction = Reaction::go(Id::Session);
 
     HSM_CHECK(f.machine.dispatch(Event::Step) == DispatchResult::Transitioned);
     HSM_CHECK(f.machine.active_leaf() == Id::Recording);
@@ -188,7 +188,7 @@ void sibling_transition_retains_common_parent() {
     Fixture f;
     HSM_CHECK(f.machine.start());
     reach_recording(f.machine, f.states);
-    f.states[Id::Recording].reply = Reply::go(Id::Paused);
+    f.states[Id::Recording].reaction = Reaction::go(Id::Paused);
 
     HSM_CHECK(f.machine.dispatch(Event::Step) == DispatchResult::Transitioned);
     HSM_CHECK(f.machine.active_leaf() == Id::Paused);
@@ -203,7 +203,7 @@ void external_self_transition() {
     Fixture f;
     HSM_CHECK(f.machine.start());
     f.states.trace.clear();
-    f.states[Id::Idle].reply = Reply::go(Id::Idle);
+    f.states[Id::Idle].reaction = Reaction::go(Id::Idle);
 
     HSM_CHECK(f.machine.dispatch(Event::Step) == DispatchResult::Transitioned);
     HSM_CHECK(f.machine.active_leaf() == Id::Idle);
@@ -218,7 +218,7 @@ void external_composite_to_descendant() {
     Fixture f;
     HSM_CHECK(f.machine.start());
     reach_recording(f.machine, f.states);
-    f.states[Id::Session].reply = Reply::go(Id::Paused);
+    f.states[Id::Session].reaction = Reaction::go(Id::Paused);
 
     HSM_CHECK(f.machine.dispatch(Event::Step) == DispatchResult::Transitioned);
     HSM_CHECK(f.machine.active_leaf() == Id::Paused);
@@ -236,7 +236,7 @@ void local_transition_retains_declaring_composite() {
     Fixture f;
     HSM_CHECK(f.machine.start());
     reach_recording(f.machine, f.states);
-    f.states[Id::Session].reply = Reply::go(Id::Paused, TransitionKind::Local);
+    f.states[Id::Session].reaction = Reaction::go(Id::Paused, TransitionKind::Local);
 
     HSM_CHECK(f.machine.dispatch(Event::Step) == DispatchResult::Transitioned);
     HSM_CHECK(f.machine.active_leaf() == Id::Paused);
@@ -252,7 +252,7 @@ void local_transition_enters_nested_defaults() {
     Fixture f;
     HSM_CHECK(f.machine.start());
     f.states.trace.clear();
-    f.states[Id::Online].reply = Reply::go(Id::Session, TransitionKind::Local);
+    f.states[Id::Online].reaction = Reaction::go(Id::Session, TransitionKind::Local);
 
     HSM_CHECK(f.machine.dispatch(Event::Step) == DispatchResult::Transitioned);
     HSM_CHECK(f.machine.active_leaf() == Id::Recording);
@@ -270,7 +270,7 @@ void invalid_local_transitions_are_rejected() {
     HSM_CHECK(f.machine.start());
     for (const Id target : {Id::Online, Id::Offline, Id::Root}) {
         f.states.trace.clear();
-        f.states[Id::Online].reply = Reply::go(target, TransitionKind::Local);
+        f.states[Id::Online].reaction = Reaction::go(target, TransitionKind::Local);
         HSM_CHECK(f.machine.dispatch(Event::Step) == DispatchResult::InvalidTransition);
         HSM_CHECK(f.machine.active_leaf() == Id::Idle);
         HSM_CHECK(f.states.trace.matches(
@@ -282,14 +282,15 @@ void invalid_local_transitions_are_rejected() {
 void invalid_transition_preserves_active_path() {
     Fixture f;
     HSM_CHECK(f.machine.start());
-    const Reply invalid[] = {{Outcome::Transition, std::nullopt},
-                             Reply::go(static_cast<Id>(-1)),
-                             Reply::go(Id::Count),
-                             Reply::go(Id::Session, TransitionKind::External, HistoryEntry::Deep)};
-    f.states[Id::Online].reply = Reply::go(Id::Offline);
-    for (const auto& reply : invalid) {
+    const Reaction invalid[] = {
+        {Outcome::Transition, std::nullopt},
+        Reaction::go(static_cast<Id>(-1)),
+        Reaction::go(Id::Count),
+        Reaction::go(Id::Session, TransitionKind::External, HistoryEntry::Deep)};
+    f.states[Id::Online].reaction = Reaction::go(Id::Offline);
+    for (const auto& reaction : invalid) {
         f.states.trace.clear();
-        f.states[Id::Idle].reply = reply;
+        f.states[Id::Idle].reaction = reaction;
         HSM_CHECK(f.machine.dispatch(Event::Step) == DispatchResult::InvalidTransition);
         HSM_CHECK(f.machine.active_leaf() == Id::Idle);
         HSM_CHECK(f.states.trace.matches({{Hook::Handle, Id::Idle, Event::Step}}));
@@ -301,7 +302,7 @@ void root_transition_reenters_root() {
     Fixture f;
     HSM_CHECK(f.machine.start());
     f.states.trace.clear();
-    f.states[Id::Root].reply = Reply::go(Id::Offline);
+    f.states[Id::Root].reaction = Reaction::go(Id::Offline);
 
     HSM_CHECK(f.machine.dispatch(Event::Step) == DispatchResult::Transitioned);
     HSM_CHECK(f.machine.active_leaf() == Id::Standby);
@@ -330,12 +331,12 @@ void history_entry_restores_requested_depth() {
         HistoryFixture f;
         HSM_CHECK(f.machine.start());
         reach_paused(f.machine, f.states);
-        f.states[Id::Online].reply = Reply::go(Id::Offline);
+        f.states[Id::Online].reaction = Reaction::go(Id::Offline);
         HSM_CHECK(f.machine.dispatch(Event::Step) == DispatchResult::Transitioned);
         HSM_CHECK(f.machine.active_leaf() == Id::Standby);
         f.states.trace.clear();
-        f.states[Id::Standby].reply =
-            Reply::go(Id::Online, TransitionKind::External, expected.entry);
+        f.states[Id::Standby].reaction =
+            Reaction::go(Id::Online, TransitionKind::External, expected.entry);
 
         HSM_CHECK(f.machine.dispatch(Event::Step) == DispatchResult::Transitioned);
         HSM_CHECK(f.machine.active_leaf() == expected.leaf);
@@ -366,7 +367,7 @@ void history_entry_rejects_leaf_target() {
     HSM_CHECK(f.machine.start());
     for (const auto entry : {HistoryEntry::Shallow, HistoryEntry::Deep}) {
         f.states.trace.clear();
-        f.states[Id::Idle].reply = Reply::go(Id::Paused, TransitionKind::External, entry);
+        f.states[Id::Idle].reaction = Reaction::go(Id::Paused, TransitionKind::External, entry);
         HSM_CHECK(f.machine.dispatch(Event::Step) == DispatchResult::InvalidTransition);
         HSM_CHECK(f.machine.active_leaf() == Id::Idle);
         HSM_CHECK(f.states.trace.matches({{Hook::Handle, Id::Idle, Event::Step}}));
@@ -408,7 +409,7 @@ void reentrant_operations_are_rejected() {
     for (const Id id : {Id::Root, Id::Online, Id::Idle, Id::Session, Id::Recording}) {
         f.states[id].observe = probe;
     }
-    f.states[Id::Idle].reply = Reply::go(Id::Session);
+    f.states[Id::Idle].reaction = Reaction::go(Id::Session);
 
     HSM_CHECK(f.machine.start());
     published = Id::Idle;

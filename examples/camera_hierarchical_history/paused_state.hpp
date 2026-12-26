@@ -20,11 +20,11 @@ public:
     ~PausedState() override = default;
 
     // Resume frame writes or consume an arriving frame while paused.
-    Reply handle(const Event& event) noexcept override {
+    Reaction handle(const Event& event) noexcept override {
         if (event == Event::FrameReady) {
-            return Reply::handled();
+            return Reaction::handled();
         }
-        return event == Event::Resume ? Reply::go(Id::Recording) : Reply::unhandled();
+        return event == Event::Resume ? Reaction::go(Id::Recording) : Reaction::unhandled();
     }
 };
 

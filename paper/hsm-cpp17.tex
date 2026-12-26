@@ -518,13 +518,13 @@ and each concrete class defines the events it understands.
 \subsubsection{Library side}
 
 \texttt{Id} names the application's state ID type, and \texttt{Event}
-names its event type. In the camera source, \texttt{Reply} is an alias
+names its event type. In the camera source, \texttt{Reaction} is an alias
 for \texttt{EventResult<Id>}.
 
 \begin{verbatim}
 using Id = CameraStateId;
 using Event = CameraEvent;
-using Reply = hsm::objects::EventResult<Id>;
+using Reaction = hsm::objects::EventResult<Id>;
 \end{verbatim}
 
 \texttt{State<Id, Event>} declares the behavior that a manager can call. \texttt{handle()} may leave an event unhandled, consume it in
@@ -624,20 +624,20 @@ DispatchResult dispatch(const Event& event) noexcept
 \begin{verbatim}
 // Complete a flat step using exit, transition action, then entry.
 DispatchResult apply(State<Id, Event>& source, const Event& event,
-                     const EventResult<Id>& reply) noexcept
+                     const EventResult<Id>& reaction) noexcept
 {
-    if (reply.outcome == Outcome::Unhandled) {
+    if (reaction.outcome == Outcome::Unhandled) {
         return DispatchResult::Unhandled;
     }
-    if (reply.outcome == Outcome::Handled) {
+    if (reaction.outcome == Outcome::Handled) {
         return DispatchResult::Handled;
     }
-    if (!reply.target || !valid_id(*reply.target) ||
-        reply.kind != TransitionKind::External ||
-        reply.entry != HistoryEntry::Initial) {
+    if (!reaction.target || !valid_id(*reaction.target) ||
+        reaction.kind != TransitionKind::External ||
+        reaction.entry != HistoryEntry::Initial) {
         return DispatchResult::InvalidTransition;
     }
-    const Id target = *reply.target;
+    const Id target = *reaction.target;
     source.on_exit();
     source.on_transition(event, target);
     state(target).on_entry();
@@ -655,7 +655,7 @@ adapter, which logs \texttt{Show preview} on entry.
 The trace stores action IDs by value in a fixed-size array. The example
 converts the IDs to display text when it prints the trace. On \texttt{StartClip},
 the handler requests a transition to \texttt{Recording}.
-Its default reply leaves other events unhandled.
+The handler leaves other events unhandled.
 
 \begin{verbatim}
 class PreviewState final : public CameraState {
@@ -673,9 +673,11 @@ public:
     ~PreviewState() override = default;
 
     // Handle StartClip by targeting Recording.
-    Reply handle(const Event& event) noexcept override
+    Reaction handle(const Event& event) noexcept override
     {
-        return event == Event::StartClip ? Reply::go(Id::Recording) : Reply{};
+        return event == Event::StartClip
+            ? Reaction::go(Id::Recording)
+            : Reaction::unhandled();
     }
 };
 \end{verbatim}
@@ -702,13 +704,15 @@ public:
     ~FlatRecordingState() override = default;
 
     // Write a frame in place or finish the clip and return to preview.
-    Reply handle(const Event& event) noexcept override
+    Reaction handle(const Event& event) noexcept override
     {
         if (event == Event::FrameReady) {
             trace_.add(Action::WriteFrame);
-            return Reply::handled();
+            return Reaction::handled();
         }
-        return event == Event::FinishClip ? Reply::go(Id::Previewing) : Reply{};
+        return event == Event::FinishClip
+            ? Reaction::go(Id::Previewing)
+            : Reaction::unhandled();
     }
 };
 \end{verbatim}
@@ -775,8 +779,8 @@ active path.
 \label{fig:cpp-hsm-library}
 \end{figure}
 
-The dispatcher offers the event to the leaf first. On an unhandled
-reply it follows the parent link. It passes the declaring source
+The dispatcher offers the event to the leaf first. If a handler returns
+\texttt{Unhandled}, the dispatcher follows the parent link. It passes the declaring source
 to the transition algorithm and retains the old leaf as the start
 of the exit path. Lifecycle actions run while dispatch is busy.
 The caller serializes access and can post follow-up events for
@@ -787,14 +791,14 @@ later dispatch.
 DispatchResult dispatch_path(const Event& event) noexcept
 {
     for (auto source = leaf_; source; source = model_.parent(*source)) {
-        const auto reply = state(*source).handle(event);
-        switch (reply.outcome) {
+        const auto reaction = state(*source).handle(event);
+        switch (reaction.outcome) {
         case Outcome::Unhandled:
             break;
         case Outcome::Handled:
             return DispatchResult::Handled;
         case Outcome::Transition:
-            return transition(*source, event, reply);
+            return transition(*source, event, reaction);
         }
     }
     return DispatchResult::Unhandled;
@@ -860,9 +864,11 @@ public:
     ~ClipSessionState() override = default;
 
     // FinishClip is available to all children of the session.
-    Reply handle(const Event& event) noexcept override
+    Reaction handle(const Event& event) noexcept override
     {
-        return event == Event::FinishClip ? Reply::go(Id::Previewing) : Reply{};
+        return event == Event::FinishClip
+            ? Reaction::go(Id::Previewing)
+            : Reaction::unhandled();
     }
 
     // Record the transition action after closing the session.
@@ -991,17 +997,19 @@ public:
     ~OffState() override = default;
 
     // Choose ordinary, shallow-history, or deep-history entry into On.
-    Reply handle(const Event& event) noexcept override
+    Reaction handle(const Event& event) noexcept override
     {
         using hsm::HistoryEntry;
         using hsm::objects::TransitionKind;
         switch (event) {
         case Event::PowerOn:
-            return Reply::go(Id::On);
+            return Reaction::go(Id::On);
         case Event::ResumeShallow:
-            return Reply::go(Id::On, TransitionKind::External, HistoryEntry::Shallow);
+            return Reaction::go(Id::On, TransitionKind::External,
+                                HistoryEntry::Shallow);
         case Event::ResumeDeep:
-            return Reply::go(Id::On, TransitionKind::External, HistoryEntry::Deep);
+            return Reaction::go(Id::On, TransitionKind::External,
+                                HistoryEntry::Deep);
         default:
             return {};
         }
@@ -1483,14 +1491,16 @@ public:
     void on_exit() noexcept override { healthy_ = product_.stop() && healthy_; }
 
     // Leave Live on Sleep and offer other events to the active regions.
-    Reply handle(const Event& event) noexcept override
+    Reaction handle(const Event& event) noexcept override
     {
         if (event == Event::Sleep) {
-            return Reply::go(Id::Standby);
+            return Reaction::go(Id::Standby);
         }
         const auto result = product_.dispatch(event);
         healthy_ = healthy_ && result != hsm::DispatchResult::InactiveOrBusy;
-        return result == hsm::DispatchResult::Handled ? Reply::handled() : Reply{};
+        return result == hsm::DispatchResult::Handled
+            ? Reaction::handled()
+            : Reaction::unhandled();
     }
 
     // Report whether the product stayed synchronized with the outer state.
@@ -1757,7 +1767,7 @@ enum class Event {
 using S = StateId;
 using E = Event;
 using Link = hsm::TopologyNode<S>;
-using Reply = hsm::objects::EventResult<S>;
+using Reaction = hsm::objects::EventResult<S>;
 using Status = hsm::objects::DispatchResult;
 
 constexpr auto state_count = static_cast<std::size_t>(S::Count);
@@ -1838,22 +1848,22 @@ inline constexpr std::array rules{
 
 Each \texttt{ClipState} implements the library's abstract
 \texttt{State} interface for one ID. The handler looks up a rule for
-that ID and event. Its default reply lets the library continue to
-the parent. The transition hook runs the rule's action between the
+that ID and event. If no rule matches, the library passes the event
+to the parent. The transition hook runs the rule's action between the
 library's exit and entry steps.
 
 \begin{verbatim}
-Reply ClipState::handle(const E& event) noexcept
+Reaction ClipState::handle(const E& event) noexcept
 {
     const auto* rule = find_rule(event);
     if (!rule) {
         return {};
     }
     if (rule->target) {
-        return Reply::go(*rule->target);
+        return Reaction::go(*rule->target);
     }
     perform(rule->action);
-    return Reply::handled();
+    return Reaction::handled();
 }
 
 void ClipState::on_entry() noexcept

@@ -20,8 +20,8 @@ public:
     ~OnState() override = default;
 
     // Allow PowerOff from any operating state.
-    Reply handle(const Event& event) noexcept override {
-        return event == Event::PowerOff ? Reply::go(Id::Off) : Reply::unhandled();
+    Reaction handle(const Event& event) noexcept override {
+        return event == Event::PowerOff ? Reaction::go(Id::Off) : Reaction::unhandled();
     }
 };
 

@@ -9,16 +9,16 @@
 
 namespace examples::camera_clip {
 
-Reply ClipState::handle(const E& event) noexcept {
+Reaction ClipState::handle(const E& event) noexcept {
     const auto* rule = find_rule(event);
     if (!rule) {
         return {};
     }
     if (rule->target) {
-        return Reply::go(*rule->target);
+        return Reaction::go(*rule->target);
     }
     perform(rule->action);
-    return Reply::handled();
+    return Reaction::handled();
 }
 
 void ClipState::on_entry() noexcept {

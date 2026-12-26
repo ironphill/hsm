@@ -91,14 +91,14 @@ private:
     // Walk upward until a state consumes the event or requests a change.
     DispatchResult dispatch_path(const Event& event) noexcept {
         for (auto source = _leaf; source; source = _model.parent(*source)) {
-            const auto reply = state(*source).handle(event);
-            switch (reply.outcome) {
+            const auto reaction = state(*source).handle(event);
+            switch (reaction.outcome) {
             case Outcome::Unhandled:
                 break;
             case Outcome::Handled:
                 return DispatchResult::Handled;
             case Outcome::Transition:
-                return transition(*source, event, reply);
+                return transition(*source, event, reaction);
             }
         }
         return DispatchResult::Unhandled;
@@ -106,24 +106,25 @@ private:
 
     // Validate a request and execute the selected transition in three phases.
     DispatchResult transition(Id source, const Event& event,
-                              const EventResult<Id>& reply) noexcept {
-        if (!reply.target || !_model.contains(*reply.target)) {
+                              const EventResult<Id>& reaction) noexcept {
+        if (!reaction.target || !_model.contains(*reaction.target)) {
             return DispatchResult::InvalidTransition;
         }
-        const Id target = *reply.target;
-        if (reply.entry != HistoryEntry::Initial && (!_history || !_model.initial_child(target))) {
+        const Id target = *reaction.target;
+        if (reaction.entry != HistoryEntry::Initial &&
+            (!_history || !_model.initial_child(target))) {
             return DispatchResult::InvalidTransition;
         }
 
         auto boundary = _model.external_boundary(source, target);
-        if (reply.kind == TransitionKind::Local) {
+        if (reaction.kind == TransitionKind::Local) {
             if (source == target || !_model.within(target, source)) {
                 return DispatchResult::InvalidTransition;
             }
             boundary = source;
         }
 
-        const auto next = resolve_entry(target, boundary, reply.entry);
+        const auto next = resolve_entry(target, boundary, reaction.entry);
         if (!next) {
             return DispatchResult::InvalidTransition;
         }

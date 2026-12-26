@@ -27,18 +27,18 @@ struct StateCall {
     }
 };
 
-// Return a test-selected reply and record every call from the machine.
+// Return a test-selected reaction and record every call from the machine.
 template<class Id, class Event>
 class RecordingState final : public hsm::objects::State<Id, Event> {
 public:
     using Call = StateCall<Id, Event>;
-    using Reply = hsm::objects::EventResult<Id>;
+    using Reaction = hsm::objects::EventResult<Id>;
 
     RecordingState(Id id, Trace<Call>& trace) noexcept : _id(id), _trace(trace) {}
 
-    Reply handle(const Event& event) noexcept override {
+    Reaction handle(const Event& event) noexcept override {
         record({Hook::Handle, _id, event});
-        return reply;
+        return reaction;
     }
 
     void on_entry() noexcept override { record({Hook::Entry, _id}); }
@@ -48,7 +48,7 @@ public:
         record({Hook::Transition, _id, event, target});
     }
 
-    Reply reply{};
+    Reaction reaction{};
     std::function<void(const Call&)> observe;
 
 private:

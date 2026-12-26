@@ -85,18 +85,18 @@ private:
 
     // Complete a flat step using exit, transition action, then entry.
     DispatchResult apply(State<Id, Event>& source, const Event& event,
-                         const EventResult<Id>& reply) noexcept {
-        if (reply.outcome == Outcome::Unhandled) {
+                         const EventResult<Id>& reaction) noexcept {
+        if (reaction.outcome == Outcome::Unhandled) {
             return DispatchResult::Unhandled;
         }
-        if (reply.outcome == Outcome::Handled) {
+        if (reaction.outcome == Outcome::Handled) {
             return DispatchResult::Handled;
         }
-        if (!reply.target || !valid_id(*reply.target) || reply.kind != TransitionKind::External ||
-            reply.entry != HistoryEntry::Initial) {
+        if (!reaction.target || !valid_id(*reaction.target) ||
+            reaction.kind != TransitionKind::External || reaction.entry != HistoryEntry::Initial) {
             return DispatchResult::InvalidTransition;
         }
-        const Id target = *reply.target;
+        const Id target = *reaction.target;
         source.on_exit();
         source.on_transition(event, target);
         state(target).on_entry();

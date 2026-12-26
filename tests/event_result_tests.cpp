@@ -8,36 +8,36 @@
 namespace {
 
 enum class Id { First, Second };
-using Reply = hsm::objects::EventResult<Id>;
+using Reaction = hsm::objects::EventResult<Id>;
 using hsm::HistoryEntry;
 using hsm::objects::Outcome;
 using hsm::objects::TransitionKind;
 
 void unhandled_default() {
-    for (const Reply reply : {Reply{}, Reply::unhandled()}) {
-        HSM_CHECK(reply.outcome == Outcome::Unhandled);
-        HSM_CHECK(!reply.target);
-        HSM_CHECK(reply.kind == TransitionKind::External);
-        HSM_CHECK(reply.entry == HistoryEntry::Initial);
+    for (const Reaction reaction : {Reaction{}, Reaction::unhandled()}) {
+        HSM_CHECK(reaction.outcome == Outcome::Unhandled);
+        HSM_CHECK(!reaction.target);
+        HSM_CHECK(reaction.kind == TransitionKind::External);
+        HSM_CHECK(reaction.entry == HistoryEntry::Initial);
     }
 }
 
 void handled_has_no_target() {
-    const auto reply = Reply::handled();
-    HSM_CHECK(reply.outcome == Outcome::Handled);
-    HSM_CHECK(!reply.target);
-    HSM_CHECK(reply.kind == TransitionKind::External);
-    HSM_CHECK(reply.entry == HistoryEntry::Initial);
+    const auto reaction = Reaction::handled();
+    HSM_CHECK(reaction.outcome == Outcome::Handled);
+    HSM_CHECK(!reaction.target);
+    HSM_CHECK(reaction.kind == TransitionKind::External);
+    HSM_CHECK(reaction.entry == HistoryEntry::Initial);
 }
 
 void transition_metadata() {
-    const auto ordinary = Reply::go(Id::First);
+    const auto ordinary = Reaction::go(Id::First);
     HSM_CHECK(ordinary.outcome == Outcome::Transition);
     HSM_CHECK(ordinary.target == Id::First);
     HSM_CHECK(ordinary.kind == TransitionKind::External);
     HSM_CHECK(ordinary.entry == HistoryEntry::Initial);
 
-    const auto history = Reply::go(Id::Second, TransitionKind::Local, HistoryEntry::Deep);
+    const auto history = Reaction::go(Id::Second, TransitionKind::Local, HistoryEntry::Deep);
     HSM_CHECK(history.outcome == Outcome::Transition);
     HSM_CHECK(history.target == Id::Second);
     HSM_CHECK(history.kind == TransitionKind::Local);

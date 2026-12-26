@@ -20,8 +20,8 @@ public:
     ~PreviewState() override = default;
 
     // Handle StartClip by targeting ClipSession.
-    Reply handle(const Event& event) noexcept override {
-        return event == Event::StartClip ? Reply::go(Id::ClipSession) : Reply::unhandled();
+    Reaction handle(const Event& event) noexcept override {
+        return event == Event::StartClip ? Reaction::go(Id::ClipSession) : Reaction::unhandled();
     }
 };
 

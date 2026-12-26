@@ -20,8 +20,8 @@ public:
     ~PoweredState() override = default;
 
     // Handle PowerOff for all descendants of Powered.
-    Reply handle(const Event& event) noexcept override {
-        return event == Event::PowerOff ? Reply::go(Id::Off) : Reply::unhandled();
+    Reaction handle(const Event& event) noexcept override {
+        return event == Event::PowerOff ? Reaction::go(Id::Off) : Reaction::unhandled();
     }
 };
 

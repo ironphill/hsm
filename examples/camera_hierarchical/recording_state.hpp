@@ -20,12 +20,12 @@ public:
     ~RecordingState() override = default;
 
     // Handle frames or pauses. Leave session events to the parent.
-    Reply handle(const Event& event) noexcept override {
+    Reaction handle(const Event& event) noexcept override {
         if (event == Event::FrameReady) {
             _trace.add(Action::WriteFrame);
-            return Reply::handled();
+            return Reaction::handled();
         }
-        return event == Event::Pause ? Reply::go(Id::Paused) : Reply::unhandled();
+        return event == Event::Pause ? Reaction::go(Id::Paused) : Reaction::unhandled();
     }
 };
 

@@ -20,12 +20,12 @@ public:
     ~FlatRecordingState() override = default;
 
     // Write a frame in place or finish the clip and return to preview.
-    Reply handle(const Event& event) noexcept override {
+    Reaction handle(const Event& event) noexcept override {
         if (event == Event::FrameReady) {
             _trace.add(Action::WriteFrame);
-            return Reply::handled();
+            return Reaction::handled();
         }
-        return event == Event::FinishClip ? Reply::go(Id::Previewing) : Reply::unhandled();
+        return event == Event::FinishClip ? Reaction::go(Id::Previewing) : Reaction::unhandled();
     }
 };
 

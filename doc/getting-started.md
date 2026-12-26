@@ -31,7 +31,9 @@ The example uses one `CameraState` class and creates a separate object for each 
 | `Pause` | `Recording` | `Paused` |
 | `FinishClip` | `ClipSession` | `Previewing` |
 
-A matching handler returns `Reaction::go(target)`. Otherwise it returns `Reaction::unhandled()`, so the machine tries the parent. For example, `Paused` leaves `FinishClip` unhandled. The handler on `ClipSession` requests a transition to `Previewing`, so the machine exits `Paused` and `ClipSession` and enters `Previewing`.
+The example uses `Reaction` as a local alias for `hsm::objects::EventResult<Id>`. A handler returns `Reaction::go(target)` to request a transition. The machine validates the request and performs the transition. The caller receives the final result from `dispatch()`.
+
+When a handler returns `Reaction::unhandled()`, the machine tries the parent, if one exists. For example, `Paused` leaves `FinishClip` unhandled. The handler on `ClipSession` requests a transition to `Previewing`, so the machine exits `Paused` and `ClipSession` and enters `Previewing`.
 
 To consume an event without changing state or passing it to the parent, return `Reaction::handled()`.
 

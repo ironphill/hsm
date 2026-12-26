@@ -29,6 +29,7 @@ Use a fresh build directory so CMake picks up the new source path. Keep linking 
 
 ### Examples and documentation
 
+- The camera examples use `Reaction` as their local alias for `hsm::objects::EventResult<Id>`. Applications can keep their existing aliases without changes to `handle()`.
 - [Seven camera examples](README.md#reference-examples) demonstrate the library without camera hardware. The flat camera example now groups its state objects and machine in a dedicated `CameraMachine` fixture. CTest runs the examples alongside [61 library tests](tests/README.md).
 - The [getting started guide](doc/getting-started.md) walks through a five-state camera recorder. The [architecture guide](doc/library-architecture.md) explains dispatch, callback order, and memory use.
 - The paper source is now [hsm-cpp17.tex](paper/hsm-cpp17.tex). See the [PDF build instructions](README.md#paper-and-license).

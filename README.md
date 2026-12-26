@@ -86,7 +86,7 @@ ctest --preset vs2019-debug
 
 To build and test the Release configuration, use `vs2019-release` in the last two commands.
 
-CTest runs all seven camera examples and six library test suites. Add `-L hsm-unit` to either CTest command to run only the [library tests](tests/README.md). The [GitHub Actions workflow](.github/workflows/ci.yml) runs both Debug and Release builds on Windows and Ubuntu for every push and pull request.
+For version 1.0.0, a full CTest run should report **68 tests passed**. This includes seven camera examples and 61 [library tests](tests/README.md) across six suites. Add `-L hsm-unit` to either CTest command to run only the library tests. The [GitHub Actions workflow](.github/workflows/ci.yml) runs both Debug and Release builds on Windows and Ubuntu for every push and pull request.
 
 **C++ formatting.** Use clang-format 22.1.2 to match CI. To enable the [pre-commit hook](.githooks/pre-commit), run `git config --local core.hooksPath .githooks` once per clone. The hook checks the staged contents of changed C++ files without modifying them. If a check fails, run `clang-format -i <file>`, review the diff, and stage the intended changes again. CI checks all tracked C++ files on pushes and pull requests.
 

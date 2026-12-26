@@ -9,6 +9,7 @@
 \usepackage[margin=24mm]{geometry}
 \usepackage[hidelinks]{hyperref}
 \setcounter{tocdepth}{2}
+\setlength{\emergencystretch}{2em}
 
 \title{Implementing Hierarchical State Machines in C++17}
 \author{Felix Tsipis}
@@ -563,8 +564,10 @@ struct EventResult {
     }
 
     // Request a transition, including how a composite target is entered.
-    static EventResult go(Id destination, TransitionKind kind = TransitionKind::External,
-                          HistoryEntry entry = HistoryEntry::Initial) noexcept
+    static EventResult go(
+        Id destination,
+        TransitionKind kind = TransitionKind::External,
+        HistoryEntry entry = HistoryEntry::Initial) noexcept
     {
         return {Outcome::Transition, destination, kind, entry};
     }
@@ -1485,10 +1488,16 @@ public:
     ~LiveState() override = default;
 
     // Enter Live with both regions in their default states.
-    void on_entry() noexcept override { healthy_ = product_.start() && healthy_; }
+    void on_entry() noexcept override
+    {
+        healthy_ = product_.start() && healthy_;
+    }
 
     // Stop both regions before the outer machine exits any ancestor.
-    void on_exit() noexcept override { healthy_ = product_.stop() && healthy_; }
+    void on_exit() noexcept override
+    {
+        healthy_ = product_.stop() && healthy_;
+    }
 
     // Leave Live on Sleep and offer other events to the active regions.
     Reaction handle(const Event& event) noexcept override
@@ -1954,8 +1963,9 @@ int run()
 {
     const hsm::Topology model{links};
     std::array<ClipState, state_count> states{
-        ClipState{S::Recorder}, ClipState{S::Previewing}, ClipState{S::ClipSession},
-        ClipState{S::Preparing}, ClipState{S::Recording}, ClipState{S::Paused},
+        ClipState{S::Recorder}, ClipState{S::Previewing},
+        ClipState{S::ClipSession}, ClipState{S::Preparing},
+        ClipState{S::Recording}, ClipState{S::Paused},
         ClipState{S::CameraFault}
     };
     Machine::Registry registry{};

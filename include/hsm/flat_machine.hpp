@@ -16,6 +16,9 @@ namespace hsm::objects {
 
 // Runs a flat state machine with one active state at a time. It dispatches
 // events and runs transition and lifecycle callbacks on application-owned states.
+// @tparam Id Enum type whose consecutive values identify the registered states.
+// @tparam Event Event type dispatched to the active state.
+// @tparam N Number of states and registry entries; must be greater than zero.
 template<class Id, class Event, std::size_t N>
 class FlatMachine {
     static_assert(std::is_enum_v<Id> && N > 0, "Register at least one enum state ID");

@@ -10,12 +10,19 @@ namespace examples::camera_flat {
 
 using Machine = hsm::objects::FlatMachine<Id, Event, 2>;
 
+struct CameraMachine {
+    PreviewState preview;
+    FlatRecordingState recording;
+    Machine machine;
+
+    explicit CameraMachine(Trace& trace) noexcept
+        : preview(trace), recording(trace), machine({preview, recording}) {}
+};
+
 template<class Callback>
 int with_machine(Trace& trace, Callback callback) {
-    PreviewState preview{trace};
-    FlatRecordingState recording{trace};
-    Machine machine{{preview, recording}};
-    return callback(machine);
+    CameraMachine camera{trace};
+    return callback(camera.machine);
 }
 
 // Check the two-state camera and its flat lifecycle trace.

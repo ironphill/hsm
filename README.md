@@ -69,15 +69,14 @@ machine.stop();
 The build requires CMake 3.20 or later and a C++17 toolchain. On Linux with a single-configuration generator, run these commands from the repository root.
 
 ```sh
-cmake -S code -B code/build/debug -DCMAKE_BUILD_TYPE=Debug
-cmake --build code/build/debug
-ctest --test-dir code/build/debug --output-on-failure
+cmake -S . -B build/debug -DCMAKE_BUILD_TYPE=Debug
+cmake --build build/debug
+ctest --test-dir build/debug --output-on-failure
 ```
 
 On Windows with Visual Studio 2019 and the v142 C++ tools, use the provided presets.
 
 ```powershell
-cd code
 cmake --preset vs2019
 cmake --build --preset vs2019-debug
 ctest --preset vs2019-debug
@@ -85,7 +84,7 @@ ctest --preset vs2019-debug
 
 To build and test the Release configuration, use `vs2019-release` in the last two commands.
 
-CTest runs all seven examples and the library tests. Add `-L hsm-unit` to either CTest command to run only the [library tests](code/tests/README.md). The [GitHub Actions workflow](.github/workflows/ci.yml) runs both Debug and Release builds on Windows and Ubuntu for every push and pull request.
+CTest runs all seven examples and the library tests. Add `-L hsm-unit` to either CTest command to run only the [library tests](tests/README.md). The [GitHub Actions workflow](.github/workflows/ci.yml) runs both Debug and Release builds on Windows and Ubuntu for every push and pull request.
 
 **C++ formatting.** Use clang-format 22.1.2 to match CI. To enable the [pre-commit hook](.githooks/pre-commit), run `git config --local core.hooksPath .githooks` once per clone. The hook checks the staged contents of changed C++ files without modifying them. If a check fails, run `clang-format -i <file>`, review the diff, and stage the intended changes again. CI checks all tracked C++ files on pushes and pull requests.
 
@@ -102,53 +101,51 @@ The [workspace tasks](.vscode/tasks.json) configure and build the project automa
 | `HSM: Run example (Debug)` / `HSM: Run example (Release)` | Build the project, choose one of the seven examples, and run it with verbose CTest output. |
 | `HSM: Test (Debug)` / `HSM: Test (Release)` | Build the project and run the full CTest suite. |
 
-The tasks keep their build files in `code/build/vscode/debug` and `code/build/vscode/release`. Both directories are ignored by Git. The integrated terminal shows build messages, camera action traces, and test results.
+The tasks keep their build files in `build/vscode/debug` and `build/vscode/release`. Both directories are ignored by Git. The integrated terminal shows build messages, camera action traces, and test results.
 
 ### Code coverage
 
-The Ubuntu coverage job runs all examples and tests with GCC coverage instrumentation. It publishes coverage of the library headers in `code/lib/hsm/` to [Codecov](https://app.codecov.io/gh/ironphill/hsm).
+The Ubuntu coverage job runs all examples and tests with GCC coverage instrumentation. It publishes coverage of the library headers in `include/hsm/` to [Codecov](https://app.codecov.io/gh/ironphill/hsm).
 
 The upload uses GitHub Actions OIDC authentication for pushes and pull requests within the upstream repository. Public fork pull requests use tokenless uploads. Standalone forks and Dependabot runs generate the coverage report without uploading it.
 
 To generate the same report locally on Linux, install GCC, its matching `gcov`, and `gcovr`. Run these commands from the repository root using a fresh coverage build directory.
 
 ```sh
-cmake -S code -B code/build/coverage -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=g++ -DHSM_ENABLE_COVERAGE=ON
-cmake --build code/build/coverage --parallel
-ctest --test-dir code/build/coverage --parallel 1 --output-on-failure --no-tests=error
-gcovr --root . --filter '^code/lib/hsm/' --cobertura-pretty \
-    --cobertura code/build/coverage/coverage.xml --print-summary code/build/coverage
+cmake -S . -B build/coverage -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=g++ -DHSM_ENABLE_COVERAGE=ON
+cmake --build build/coverage --parallel
+ctest --test-dir build/coverage --parallel 1 --output-on-failure --no-tests=error
+gcovr --root . --filter '^include/hsm/' --cobertura-pretty \
+    --cobertura build/coverage/coverage.xml --print-summary build/coverage
 ```
 
 Coverage instrumentation is opt-in and supports GCC and Clang with the GNU-style driver. The ordinary library and build require no coverage tools.
 
 ## Integrating the library
 
-Add `code/lib` as a CMake subdirectory and link your application to the `hsm::hsm` interface target. The following example assumes the repository is in `third_party/hsm`.
+Add the repository root as a CMake subdirectory and link your application to `hsm::hsm`. This interface target supplies the include path and requires C++17 or later. The following example assumes the repository is in `third_party/hsm`.
 
 ```cmake
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
-
-add_subdirectory(third_party/hsm/code/lib hsm-build)
+add_subdirectory(third_party/hsm hsm-build)
 add_executable(my_app main.cpp)
 target_link_libraries(my_app PRIVATE hsm::hsm)
 ```
 
-The headers are under `code/lib/hsm/`. For a build without CMake, add `code/lib` to the compiler's include path, compile in C++17 mode, and include the relevant `hsm/*.hpp` headers.
+When added as a subdirectory, HSM defines only the library and its alias. To build the examples, run the tests or enable coverage, [configure HSM as the top-level project](#build-and-test).
+
+The headers are under `include/hsm/`. For a build without CMake, add `include` to the compiler's include path, compile in C++17 mode, and include the relevant `hsm/*.hpp` headers.
 
 ## Reference examples
 
 | Program | Demonstrates |
 |---|---|
-| [`camera_flat`](code/examples/camera_flat) | Previewing and recording in a two-state machine, including frame handling and clip entry and exit. |
-| [`camera_hierarchical`](code/examples/camera_hierarchical) | Recording and pausing inside a clip session with a parent-owned finish transition. |
-| [`camera_hierarchical_history`](code/examples/camera_hierarchical_history) | Ordinary, shallow, and deep reentry after the camera powers off while paused. |
-| [`camera_clip`](code/examples/camera_clip) | A table-driven recorder with preparation, frame handling, pause, and fault recovery. |
-| [`camera_product`](code/examples/camera_product) | Coordinated capture and storage transitions and an application-owned queue for internal events. |
-| [`camera_hierarchical_product`](code/examples/camera_hierarchical_product) | An outer power and standby hierarchy that starts and stops an orthogonal capture and storage product. |
-| [`camera_history`](code/examples/camera_history) | History fallback and clearing in an exclusive hierarchy, and restoration of an orthogonal product's full tuple. |
+| [`camera_flat`](examples/camera_flat) | Previewing and recording in a two-state machine, including frame handling and clip entry and exit. |
+| [`camera_hierarchical`](examples/camera_hierarchical) | Recording and pausing inside a clip session with a parent-owned finish transition. |
+| [`camera_hierarchical_history`](examples/camera_hierarchical_history) | Ordinary, shallow, and deep reentry after the camera powers off while paused. |
+| [`camera_clip`](examples/camera_clip) | A table-driven recorder with preparation, frame handling, pause, and fault recovery. |
+| [`camera_product`](examples/camera_product) | Coordinated capture and storage transitions and an application-owned queue for internal events. |
+| [`camera_hierarchical_product`](examples/camera_hierarchical_product) | An outer power and standby hierarchy that starts and stops an orthogonal capture and storage product. |
+| [`camera_history`](examples/camera_history) | History fallback and clearing in an exclusive hierarchy, and restoration of an orthogonal product's full tuple. |
 
 The examples simulate camera operations and verify state configurations or action traces. They run on a desktop without camera hardware.
 
@@ -159,7 +156,7 @@ The examples simulate camera operations and verify state configurations or actio
 | [HSM foundations](doc/hsm-foundations.md) | Statecharts, hierarchy, history, and orthogonal regions illustrated with diagrams. |
 | [Getting started](doc/getting-started.md) | A complete camera recorder example with build instructions and expected results. |
 | [Library architecture](doc/library-architecture.md) | The C++ interfaces, transition paths, callback order, and memory use. |
-| [Test documentation](code/tests/README.md) | What each test verifies and how to run it individually. |
+| [Test documentation](tests/README.md) | What each test verifies and how to run it individually. |
 | [Research paper](paper/single_active_leaf_hsm.tex) | Statechart semantics, implementation choices, and costs for embedded systems. |
 
 ## Paper and license

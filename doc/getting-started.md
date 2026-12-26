@@ -129,7 +129,7 @@ int main()
 On Linux, run these commands from the repository root.
 
 ```sh
-c++ -std=c++17 -Icode/lib build/camera.cpp -o build/camera
+c++ -std=c++17 -Iinclude build/camera.cpp -o build/camera
 ./build/camera
 echo $?
 ```
@@ -137,7 +137,7 @@ echo $?
 On Windows, open a Developer PowerShell for Visual Studio in the repository root.
 
 ```powershell
-cl /nologo /std:c++17 /EHsc /Icode\lib /Fobuild\camera.obj /Febuild\camera.exe build\camera.cpp
+cl /nologo /std:c++17 /EHsc /Iinclude /Fobuild\camera.obj /Febuild\camera.exe build\camera.cpp
 .\build\camera.exe
 $LASTEXITCODE
 ```
@@ -146,7 +146,7 @@ The program itself prints nothing. The last command displays the exit code. A re
 
 ## Add entry and exit actions
 
-The [full camera example](../code/examples/camera_hierarchical/camera_hierarchical.cpp) records the actions taken by each state. [ClipSessionState](../code/examples/camera_hierarchical/clip_session_state.hpp) opens the simulated clip on entry and closes it on exit. [RecordingState](../code/examples/camera_hierarchical/recording_state.hpp) enables frame writes on entry and suspends them on exit. Pausing therefore suspends writes while the clip stays open.
+The [full camera example](../examples/camera_hierarchical/camera_hierarchical.cpp) records the actions taken by each state. [ClipSessionState](../examples/camera_hierarchical/clip_session_state.hpp) opens the simulated clip on entry and closes it on exit. [RecordingState](../examples/camera_hierarchical/recording_state.hpp) enables frame writes on entry and suspends them on exit. Pausing therefore suspends writes while the clip stays open.
 
 When `FinishClip` arrives during a pause, the machine closes the clip, runs the session's transition action, and enters `Previewing`. See [Library architecture](library-architecture.md#hierarchy-and-transitions) for the general exit and entry rules.
 

@@ -455,9 +455,9 @@ The code declares the destructor and copy and move operations explicitly.
 Managers have fixed identities. State objects that hold reference members
 can be copied or moved, and their assignment operations are deleted.
 
-The excerpts in this section are taken from
-\path{code/lib/hsm/object_machine.hpp} and the three independent
-projects in Table~\ref{tab:camera-application-files}. Each application
+The excerpts use the state and machine classes available through
+\path{include/hsm/object_machine.hpp} and the first three camera
+examples in Table~\ref{tab:camera-application-files}. Each application
 constructs its state objects before it constructs the manager and calls
 \texttt{stop()} before those objects go out of scope.
 
@@ -1251,79 +1251,88 @@ provides the dispatch loop and transition algorithm.
 
 \subsection{Library and application file layout}
 
-Table~\ref{tab:library-files} lists the C++17 headers and build files.
-The header-only library exposes the \texttt{hsm::hsm} CMake target.
-Linking that target makes the public headers and the C++17 requirement
-available to the application.
+Table~\ref{tab:library-files} lists the public headers and build files.
+An application can add the repository root with \texttt{add\_subdirectory()}
+and link to \texttt{hsm::hsm}. This target supplies the include path and
+requires C++17 or later. CMake builds the examples and tests only when
+HSM is the top-level project.
 
 \begin{table}[htbp]
 \centering
-\caption{Library headers and CMake build files.}
+\caption{Public headers and CMake build files.}
 \label{tab:library-files}
+\small
 \begin{tabular}{@{}p{.43\linewidth}p{.51\linewidth}@{}}
 \hline
 File & Contents \\
 \hline
-\path{code/lib/hsm/object_machine.hpp} &
-  The abstract state interface, event results, and the flat and
-  hierarchical managers. \\
-\path{code/lib/hsm/topology.hpp} &
-  Validates the topology and provides parent, initial-child, and
-  transition-boundary operations. \\
-\path{code/lib/hsm/history.hpp} &
-Records the exited branch of exclusive composites and resolves
-ordinary, shallow, and deep entry. \\
-\path{code/lib/hsm/orthogonal_product.hpp} &
-Coordinates event selection and transition execution across the
-regions of an AND composite. \\
-\path{code/lib/CMakeLists.txt} &
-Declares the library target and its public headers. \\
-\path{code/CMakeLists.txt}\newline \path{code/CMakePresets.json} &
-Configure the library and examples and generate the Visual Studio 2019 solution through CMake. \\
+\path{include/hsm/state.hpp}\newline
+\path{include/hsm/event_result.hpp} &
+Define the state interface and the result of handling an event. \\[3pt]
+\path{include/hsm/flat_machine.hpp}\newline
+\path{include/hsm/hierarchical_machine.hpp} &
+Implement the flat and hierarchical state machine managers. \\[3pt]
+\path{include/hsm/object_machine.hpp} &
+Includes both managers through a single header. \\[3pt]
+\path{include/hsm/topology.hpp}\newline
+\path{include/hsm/topology_node.hpp} &
+Define and validate parent and initial-child links and compute
+transition boundaries. \\[3pt]
+\path{include/hsm/history.hpp}\newline
+\path{include/hsm/history_types.hpp} &
+Record the last active child of each composite and resolve initial,
+shallow, and deep entry. \\[3pt]
+\path{include/hsm/orthogonal_product.hpp}\newline
+\path{include/hsm/region_types.hpp} &
+Represent region decisions and coordinate transitions across the
+regions of an AND composite. \\[3pt]
+\path{CMakeLists.txt} &
+Defines the library target and configures standalone builds. \\[3pt]
+\path{CMakePresets.json} &
+Defines Visual Studio 2019 configure, build, and test presets. \\
 \hline
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:camera-application-files} shows the corresponding
-layout for the camera recorder. The application configures the
-engine through the public headers. The camera and encoder services
-are application dependencies.
+Table~\ref{tab:camera-application-files} lists the entry points for the
+seven camera examples. Each example directory has a \texttt{CMakeLists.txt}
+that builds one executable, links it to \texttt{hsm::hsm}, and registers
+it with CTest. The library test suites are registered separately in
+\path{tests/CMakeLists.txt} and described in \path{tests/README.md}.
 
 \begin{table}[htbp]
 \centering
-\caption{Example files in the camera recorder application.}
+\caption{Camera examples and their entry points.}
 \label{tab:camera-application-files}
+\small
+\renewcommand{\UrlBreaks}{\do\/}
 \begin{tabular}{@{}p{.43\linewidth}p{.51\linewidth}@{}}
 \hline
-File & Contents \\
+File & Behavior \\
 \hline
-\texttt{src/camera\_events.hpp} & Defines camera events and payloads, such as \texttt{StartClip}, \texttt{FrameReady}, and \texttt{EncoderFault}. \\
-\texttt{src/camera\_context.hpp}\newline \texttt{src/camera\_context.cpp} & Holds the camera, encoder, and clip writer. Implements camera-specific operations such as opening a clip, writing frames, and finalizing the file. \\
-\texttt{src/camera\_model.hpp}\newline \texttt{src/camera\_model.cpp} & Defines the camera state identifiers, hierarchy, initial children, and transition rules. Binds state handlers and lifecycle callbacks to the camera context. \\
-\texttt{src/main.cpp} & Creates the model, context, and machine. Passes camera and operator events to the machine through a single dispatcher and shuts it down when the application exits. \\
-\texttt{CMakeLists.txt} in each example directory &
-Builds one executable and registers it with CTest.
-Each example defines its own namespace and links the \texttt{hsm::hsm} target. \\
-\path{code/examples/camera_flat/camera_flat.cpp} & Uses \texttt{FlatMachine} to preview and record. \\
-\path{code/examples/camera_hierarchical/camera_hierarchical.cpp} & Uses \texttt{HierarchicalMachine} for recording and pause within a clip session. \\
-\path{code/examples/camera_hierarchical_history/camera_hierarchical_history.cpp} & Adds ordinary, shallow-history, and deep-history entry to the camera hierarchy. \\
-\path{code/examples/camera_clip/camera_clip.cpp} &
-Runs \texttt{HierarchicalMachine} with a camera rule table and simulated actions. \\
-\path{code/examples/camera_history/camera_history.cpp} &
-Exercises \texttt{History} and uses \texttt{OrthogonalProduct} to restore both regions. \\
-\path{code/examples/camera_hierarchical_product/camera_hierarchical_product.cpp} &
-Places an \texttt{OrthogonalProduct} inside a state managed by \texttt{HierarchicalMachine}. \\
-\path{code/examples/camera_product/camera_product.cpp} &
+\path{examples/camera_flat/camera_flat.cpp} &
+Uses \texttt{FlatMachine} to preview and record. \\[3pt]
+\path{examples/camera_hierarchical/camera_hierarchical.cpp} &
+Uses \texttt{HierarchicalMachine} for recording and pause within a clip session. \\[3pt]
+\path{examples/camera_hierarchical_history/camera_hierarchical_history.cpp} &
+Adds initial, shallow-history, and deep-history entry to the camera hierarchy. \\[3pt]
+\path{examples/camera_clip/camera_clip.cpp} &
+Runs \texttt{HierarchicalMachine} with a camera rule table and simulated actions. \\[3pt]
+\path{examples/camera_history/camera_history.cpp} &
+Exercises \texttt{History} and uses \texttt{OrthogonalProduct} to restore both regions. \\[3pt]
+\path{examples/camera_hierarchical_product/camera_hierarchical_product.cpp} &
+Places an \texttt{OrthogonalProduct} inside a state managed by \texttt{HierarchicalMachine}. \\[3pt]
+\path{examples/camera_product/camera_product.cpp} &
 Runs the capture and storage regions with \texttt{OrthogonalProduct}. \\
-\texttt{tests/camera\_model\_tests.cpp} & Checks camera behavior with simulated services. Covers pause and resume, normal clip completion, and encoder-fault cleanup. \\
 \hline
 \end{tabular}
 \end{table}
 
-Each example directory contains its own classes. Small classes use
-\texttt{.hpp} files. Longer implementations such as the trace recorder
-and \texttt{ClipState} use a header and a corresponding \texttt{.cpp} file.
-The example's main source assembles the model and runs the scenario.
+The main source file in each example assembles the model and runs the
+scenario. For example, the clip recorder defines events and state IDs in
+\path{examples/camera_clip/types.hpp}, stores the hierarchy and transition
+rules in \path{examples/camera_clip/clip_model.hpp}, and implements the
+state callbacks in \path{examples/camera_clip/clip_state.cpp}.
 
 \section{Orthogonal products of regions}
 \label{sec:orthogonal-product}
@@ -1337,7 +1346,7 @@ depend on the initial tuple, transition rules, and guards.
 
 \subsection{Execution contract}
 
-The reusable header \path{code/lib/hsm/orthogonal_product.hpp}
+The reusable header \path{include/hsm/orthogonal_product.hpp}
 implements one AND composite. It stores a tuple of enum state IDs.
 Each region supplies an initial leaf, an event selector, and optional
 exit, effect, and entry callbacks. To plug in a hierarchical region,
@@ -1374,7 +1383,7 @@ state and transition definitions.
 \subsection{Camera capture and storage}
 \label{sec:camera-product}
 
-The example in \path{code/examples/camera_product/camera_product.cpp} combines
+The example in \path{examples/camera_product/camera_product.cpp} combines
 a capture region and a storage region. The recorder can preview with
 storage missing, but starting a clip requires storage to be ready.
 Removing storage during recording moves both regions during one
@@ -1434,9 +1443,8 @@ belong to the application. The product engine defines one event step.
 \subsection{An orthogonal product inside a hierarchy}
 \label{sec:nested-product}
 
-The example in
-\path{code/examples/camera_hierarchical_product/camera_hierarchical_product.cpp}
-puts a capture and storage product inside the \texttt{Live} state.
+The \texttt{Live} state controls the capture and storage product in
+\path{examples/camera_hierarchical_product/camera_hierarchical_product.cpp}.
 The outer manager starts in \texttt{Off}. On \texttt{PowerOn},
 it enters \texttt{Powered} and its initial child \texttt{Live}.
 The outer manager tracks one leaf. While that leaf is \texttt{Live},
@@ -1515,7 +1523,7 @@ dispatch. The machine spends its time in the resulting states.
 
 \subsection{Shallow and deep history in an exclusive hierarchy}
 
-The C++17 helper in \path{code/lib/hsm/history.hpp} stores one
+The C++17 helper in \path{include/hsm/history.hpp} stores one
 remembered immediate child per composite. It owns a copy of a
 validated parent and initial-child table, indexed by dense enum
 identifiers. The manager calls \texttt{record\_exits()} with the old
@@ -1545,7 +1553,7 @@ No saved history & Use the configured fallback or the normal default path. &
 \end{table}
 
 Table~\ref{tab:camera-history} shows the behavior exercised by
-\path{code/examples/camera_history/camera_history.cpp}. In deep mode, a missing
+\path{examples/camera_history/camera_history.cpp}. In deep mode, a missing
 remembered child ends the historical descent at that level. Normal
 defaults then determine the remaining path. The optional fallback
 target applies when the owner itself has no saved child. A transition
@@ -1587,12 +1595,12 @@ enters all region defaults. Ordinary entry still uses \texttt{start()}.
 whole model, the outer machine clears both its history records and
 the saved tuples of its orthogonal children.
 
-The runnable example in \path{code/examples/camera_history/camera_history.cpp}
-starts at \texttt{(Previewing, Missing)}. A medium insertion makes
-storage ready, and a begin event starts recording. After stopping,
-the application checks that \texttt{start\_from\_history()} restores
-\texttt{(Recording, Ready)}. A subsequent ordinary start restores
-\texttt{(Previewing, Missing)}.
+The product test starts in \texttt{(Previewing, Missing)}. The event
+\texttt{MediumInserted} makes storage ready, and \texttt{Begin} starts
+recording. After stopping, the test checks that
+\texttt{start\_from\_history()} restores \texttt{(Recording, Ready)}.
+An ordinary start returns to \texttt{(Previewing, Missing)}.
+See \path{examples/camera_history/camera_history.cpp}.
 
 \section{Examples}
 
@@ -1602,8 +1610,8 @@ hierarchical dispatch, and history in that order.
 
 \subsection{Flat camera}
 
-\path{code/examples/camera_flat/camera_flat.cpp} uses \texttt{FlatMachine}
-to move between preview and recording. The recording state owns the
+In \path{examples/camera_flat/camera_flat.cpp}, a \texttt{FlatMachine}
+switches between preview and recording. The recording state owns the
 encoder and file lifetime. See Section~\ref{sec:flat-model}.
 
 \begin{figure}[H]
@@ -1615,7 +1623,7 @@ encoder and file lifetime. See Section~\ref{sec:flat-model}.
 
 \subsection{Hierarchical camera without history}
 
-\path{code/examples/camera_hierarchical/camera_hierarchical.cpp}
+\path{examples/camera_hierarchical/camera_hierarchical.cpp}
 puts recording and pause inside \texttt{ClipSession}. The parent handles
 clip completion from either child. See Section~\ref{sec:hierarchical-model}.
 
@@ -1628,9 +1636,9 @@ clip completion from either child. See Section~\ref{sec:hierarchical-model}.
 
 \subsection{Hierarchical camera with history}
 
-\path{code/examples/camera_hierarchical_history/camera_hierarchical_history.cpp}
-powers off from \texttt{Paused} and compares ordinary entry, shallow history,
-and deep history when entering \texttt{On} again.
+In \path{examples/camera_hierarchical_history/camera_hierarchical_history.cpp},
+the camera powers off while paused. The example compares ordinary entry,
+shallow history, and deep history when the camera reenters \texttt{On}.
 See Section~\ref{sec:hierarchical-history-model}.
 
 \begin{figure}[H]
@@ -1719,11 +1727,10 @@ State & Parent chain \\
 \end{tabular}
 \end{table}
 
-The following C++17 excerpts come from the
-\path{code/examples/camera_clip/} project. The application
-defines the camera states, events, parent links, and rules.
-The library's \texttt{HierarchicalMachine} owns the active leaf and
-executes the transitions. The excerpts combine model data from
+The C++17 example in \path{examples/camera_clip/} defines the camera
+states, events, parent links, and rules. The library class
+\texttt{HierarchicalMachine} tracks the active leaf and executes
+the transitions. The excerpts combine model data from
 \texttt{types.hpp} and \texttt{clip\_model.hpp} with state callbacks
 from \texttt{clip\_state.cpp}. The declarations of the small rule and
 action types sit beside their tables here. The excerpts omit includes,
@@ -1987,7 +1994,7 @@ directly to \texttt{Previewing}.
 
 \subsection{Orthogonal capture and storage}
 
-\path{code/examples/camera_product/camera_product.cpp} runs two regions in
+\path{examples/camera_product/camera_product.cpp} runs two regions in
 an \texttt{OrthogonalProduct}. Removing storage while recording changes
 both regions in one dispatch and queues follow-up broadcasts.
 See Section~\ref{sec:camera-product}.
@@ -2030,9 +2037,9 @@ See Section~\ref{sec:camera-product}.
 
 \subsection{Hierarchical camera with an orthogonal product}
 
-\path{code/examples/camera_hierarchical_product/camera_hierarchical_product.cpp}
-starts and stops the capture and storage product through the entry and exit
-hooks of \texttt{Live}. The outer hierarchy handles standby and power.
+In \path{examples/camera_hierarchical_product/camera_hierarchical_product.cpp},
+the entry and exit hooks of \texttt{Live} start and stop the capture
+and storage product. The outer hierarchy handles standby and power.
 Every entry to \texttt{Live} initializes both regions.
 See Section~\ref{sec:nested-product}.
 
@@ -2045,7 +2052,7 @@ See Section~\ref{sec:nested-product}.
 
 \subsection{History in a hierarchy and an orthogonal product}
 
-\path{code/examples/camera_history/camera_history.cpp} exercises shallow
+\path{examples/camera_history/camera_history.cpp} exercises shallow
 and deep history for an exclusive hierarchy. It also checks that an
 orthogonal product restores the saved state of each region.
 See Sections~\ref{sec:history-entry} and~\ref{sec:product-history}.
@@ -2120,21 +2127,19 @@ See Sections~\ref{sec:history-entry} and~\ref{sec:product-history}.
 
 \subsection{Building the examples}
 
-With CMake 3.20 or later and the Visual Studio 2019 C++ tools installed,
-run the following commands from the project root. CTest runs each
-example and checks its exit status.
+With CMake 3.20 or later and the Visual Studio 2019 v142 C++ tools
+installed, run the following commands from the repository root.
+CTest runs the seven camera examples and the library tests.
 
 \begin{verbatim}
-cd code
 cmake --preset vs2019
 cmake --build --preset vs2019-debug
 ctest --preset vs2019-debug
 \end{verbatim}
 
-Open \path{code/build/vs2019/hsm_paper.sln} in Visual Studio 2019.
-The solution contains the header-only \texttt{hsm} library and seven
-separate executable projects under \path{code/examples}. Use the \texttt{vs2019-release} build
-and test presets for the Release configuration.
+Open \path{build/vs2019/hsm.sln} in Visual Studio 2019.
+CMake selects \texttt{camera\_flat} as the startup project.
+For a Release build, use \texttt{vs2019-release} in the last two commands.
 
 \section{Footprint and embedded use}
 \label{sec:embedded-footprint}

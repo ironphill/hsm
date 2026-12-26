@@ -1,15 +1,15 @@
 /build/
-/.vs/
+/out/
 /CMakeUserPresets.json
 
-# CMake builds for the C++ project
+# Local build files left by checkouts with the previous layout
 /code/build/
 /code/out/
 /code/CMakeUserPresets.json
 
 # Visual Studio local settings
-/code/**/.vs/
-/code/**/*.vcxproj.user
+/**/.vs/
+/**/*.vcxproj.user
 
 # LaTeX build artifacts and PDFs under paper/
 /paper/**/*.aux

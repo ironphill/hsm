@@ -42,7 +42,7 @@ flowchart TD
     ClipSession --> Paused
 ```
 
-In an **exclusive** hierarchy, each active composite has exactly one active child. If the active leaf is `Paused`, the active configuration is `On → ClipSession → Paused`. Storing `Paused` and walking its parent links recovers the whole active path. The project stores each state's parent and each composite's initial child in its [topology table](../code/lib/hsm/topology.hpp).
+In an **exclusive** hierarchy, each active composite has exactly one active child. If the active leaf is `Paused`, the active configuration is `On → ClipSession → Paused`. Storing `Paused` and walking its parent links recovers the whole active path. The project stores each state's parent and each composite's initial child in its [topology table](../include/hsm/topology.hpp).
 
 ## How a statechart combines both graphs
 
@@ -74,7 +74,7 @@ The machine calculates which ancestor stays active. It exits from the old leaf u
 | `Pause` in `Recording` | `Recording → Paused` | `ClipSession` | Exit `Recording`, run the transition action, enter `Paused` |
 | `FinishClip` in `Paused` | `ClipSession → Previewing` | `On` | Exit `Paused`, exit `ClipSession`, run the session's transition action, enter `Previewing` |
 
-`ClipSession` can open a file on entry and close it on exit. The file stays open during `Pause` and `Resume` because those transitions stay within the session. For a transition declared by `ClipSession` to one of its own descendants, the library's **external** transition exits and reenters `ClipSession`, while a **local** transition keeps it active. The [hierarchical camera example](../code/examples/camera_hierarchical/camera_hierarchical.cpp) records the action order for `StartClip`, `Pause`, and `FinishClip`.
+`ClipSession` can open a file on entry and close it on exit. The file stays open during `Pause` and `Resume` because those transitions stay within the session. For a transition declared by `ClipSession` to one of its own descendants, the library's **external** transition exits and reenters `ClipSession`, while a **local** transition keeps it active. The [hierarchical camera example](../examples/camera_hierarchical/camera_hierarchical.cpp) records the action order for `StartClip`, `Pause`, and `FinishClip`.
 
 ## History
 
@@ -86,7 +86,7 @@ A composite can remember its last active child when it exits. Consider the camer
 | Shallow history | `On → ClipSession → Recording` |
 | Deep history | `On → ClipSession → Paused` |
 
-Shallow history restores the remembered immediate child and follows its ordinary initial entry. Deep history follows remembered children down the hierarchy. With no saved configuration, history entry in the example follows the initial links. [Camera history example](../code/examples/camera_hierarchical_history/camera_hierarchical_history.cpp)
+Shallow history restores the remembered immediate child and follows its ordinary initial entry. Deep history follows remembered children down the hierarchy. With no saved configuration, history entry in the example follows the initial links. [Camera history example](../examples/camera_hierarchical_history/camera_hierarchical_history.cpp)
 
 ## Orthogonal regions and broadcast events
 
@@ -161,6 +161,6 @@ sequenceDiagram
     end
 ```
 
-Both follow-ups see the updated configuration. Storage handles `ClipInterrupted` in `Missing` to flag the clip for recovery. Capture handles `StorageUnavailable` in `Previewing` to disable clip controls. [Orthogonal camera example](../code/examples/camera_product/camera_product.cpp)
+Both follow-ups see the updated configuration. Storage handles `ClipInterrupted` in `Missing` to flag the clip for recovery. Capture handles `StorageUnavailable` in `Previewing` to disable clip controls. [Orthogonal camera example](../examples/camera_product/camera_product.cpp)
 
 The [project paper](../paper/single_active_leaf_hsm.tex) describes the transition algorithm, the C++ implementation, and the cost of storing and traversing these models.

@@ -10,12 +10,12 @@ The six suites exercise the public C++17 library directly. They use the standard
 From the repository root, configure and build with your CMake toolchain, then select the library tests by label.
 
 ```sh
-cmake -S code -B code/build/tests
-cmake --build code/build/tests --config Debug
-ctest --test-dir code/build/tests -C Debug -L hsm-unit --output-on-failure --no-tests=error
+cmake -S . -B build/tests
+cmake --build build/tests --config Debug
+ctest --test-dir build/tests -C Debug -L hsm-unit --output-on-failure --no-tests=error
 ```
 
-From `code/`, the Visual Studio 2019 presets also build and run the tests.
+From the repository root, the Visual Studio 2019 presets also build and run the tests.
 
 ```sh
 cmake --preset vs2019
@@ -28,7 +28,7 @@ Use the corresponding `Release` configuration or `vs2019-release` presets to tes
 Each CTest name follows `hsm.<suite>.<case>`. To run one case from the repository root, use its full name.
 
 ```sh
-ctest --test-dir code/build/tests -C Debug -R '^hsm\.hierarchical_machine\.local_transition_retains_declaring_composite$' --output-on-failure --no-tests=error
+ctest --test-dir build/tests -C Debug -R '^hsm\.hierarchical_machine\.local_transition_retains_declaring_composite$' --output-on-failure --no-tests=error
 ```
 
 ## Event results

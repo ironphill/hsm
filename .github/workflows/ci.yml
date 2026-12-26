@@ -22,7 +22,7 @@ jobs:
       - name: Check formatting with clang-format 22.1.2
         shell: bash
         run: |
-          git ls-files -z -- 'code/*.cpp' 'code/*.h' 'code/*.hpp' |
+          git ls-files -z -- '*.cpp' '*.h' '*.hpp' |
             xargs -0 -r pipx run --spec clang-format==22.1.2 clang-format --style=file --dry-run --Werror --
 
   test:
@@ -44,13 +44,13 @@ jobs:
       - name: Configure
         env:
           CMAKE_BUILD_TYPE: ${{ matrix.configuration }}
-        run: cmake -S code -B code/build/ci
+        run: cmake -S . -B build/ci
 
       - name: Build
-        run: cmake --build code/build/ci --config ${{ matrix.configuration }}
+        run: cmake --build build/ci --config ${{ matrix.configuration }}
 
       - name: Run CTest
-        run: ctest --test-dir code/build/ci -C ${{ matrix.configuration }} --parallel 4 --output-on-failure --no-tests=error
+        run: ctest --test-dir build/ci -C ${{ matrix.configuration }} --parallel 4 --output-on-failure --no-tests=error
 
   coverage:
     name: HSM library coverage
@@ -68,25 +68,25 @@ jobs:
           persist-credentials: false
 
       - name: Configure GCC coverage
-        run: cmake -S code -B code/build/coverage -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=g++ -DHSM_ENABLE_COVERAGE=ON
+        run: cmake -S . -B build/coverage -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=g++ -DHSM_ENABLE_COVERAGE=ON
 
       - name: Build
-        run: cmake --build code/build/coverage --parallel 4
+        run: cmake --build build/coverage --parallel 4
 
       - name: Run CTest with coverage
-        run: ctest --test-dir code/build/coverage -C Debug --parallel 1 --output-on-failure --no-tests=error
+        run: ctest --test-dir build/coverage -C Debug --parallel 1 --output-on-failure --no-tests=error
 
       - name: Generate library coverage report
         run: |
-          pipx run --spec gcovr==8.9 gcovr --root . --filter '^code/lib/hsm/' \
-            --cobertura-pretty --cobertura code/build/coverage/coverage.xml \
-            --print-summary code/build/coverage
+          pipx run --spec gcovr==8.9 gcovr --root . --filter '^include/hsm/' \
+            --cobertura-pretty --cobertura build/coverage/coverage.xml \
+            --print-summary build/coverage
 
       - name: Upload coverage to Codecov
         if: github.repository == 'ironphill/hsm' && github.actor != 'dependabot[bot]'
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
-          files: code/build/coverage/coverage.xml
+          files: build/coverage/coverage.xml
           disable_search: true
           use_oidc: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
           fail_ci_if_error: true

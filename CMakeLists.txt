@@ -3,7 +3,32 @@
 
 cmake_minimum_required(VERSION 3.20)
 
-project(hsm_paper LANGUAGES CXX)
+project(hsm LANGUAGES CXX)
+
+add_library(hsm INTERFACE
+    include/hsm/event_result.hpp
+    include/hsm/flat_machine.hpp
+    include/hsm/hierarchical_machine.hpp
+    include/hsm/history.hpp
+    include/hsm/history_types.hpp
+    include/hsm/object_machine.hpp
+    include/hsm/orthogonal_product.hpp
+    include/hsm/region_types.hpp
+    include/hsm/state.hpp
+    include/hsm/topology.hpp
+    include/hsm/topology_node.hpp
+)
+add_library(hsm::hsm ALIAS hsm)
+
+target_include_directories(hsm INTERFACE
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+)
+target_compile_features(hsm INTERFACE cxx_std_17)
+
+# Projects using add_subdirectory() only need the header-only library.
+if(NOT CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+    return()
+endif()
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -21,7 +46,6 @@ endif()
 
 enable_testing()
 
-add_subdirectory(lib)
 add_subdirectory(examples/camera_clip)
 add_subdirectory(examples/camera_history)
 add_subdirectory(examples/camera_product)

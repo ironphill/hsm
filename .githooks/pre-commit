@@ -5,7 +5,7 @@
 set -euo pipefail
 
 # Read the index so a partial commit checks exactly the content Git will record.
-git diff --cached --name-only --diff-filter=ACMR -z -- 'code/*.cpp' 'code/*.h' 'code/*.hpp' |
+git diff --cached --name-only --diff-filter=ACMR -z -- '*.cpp' '*.h' '*.hpp' |
 while IFS= read -r -d '' file; do
     if ! git cat-file blob ":$file" |
         clang-format --style=file --assume-filename="$file" --dry-run --Werror; then

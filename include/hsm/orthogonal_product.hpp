@@ -49,7 +49,7 @@ public:
 
     // Region descriptors are copied. The application owns the context.
     explicit OrthogonalProduct(Context& context, Region<States>... regions) noexcept
-        : context_(context), regions_(regions...) {}
+        : _context(context), _regions(regions...) {}
 
     OrthogonalProduct(const OrthogonalProduct&) = delete;
     OrthogonalProduct(OrthogonalProduct&&) = delete;
@@ -62,61 +62,61 @@ public:
 
     // Restore the saved basic configuration for an enclosing H* entry.
     bool start_from_history() noexcept {
-        return start_with(saved_.value_or(default_configuration()));
+        return start_with(_saved.value_or(default_configuration()));
     }
 
     // Copy the most recent configuration recorded on exit.
-    std::optional<Configuration> saved_configuration() const noexcept { return saved_; }
+    std::optional<Configuration> saved_configuration() const noexcept { return _saved; }
 
     // Forget the saved tuple. A subsequent stop can record another one.
     bool clear_history() noexcept {
-        if (busy_) {
+        if (_busy) {
             return false;
         }
-        saved_.reset();
+        _saved.reset();
         return true;
     }
 
     // Exit all active regions in reverse declaration order.
     bool stop() noexcept {
-        if (!active_ || busy_) {
+        if (!_active || _busy) {
             return false;
         }
-        busy_ = true;
+        _busy = true;
         for_each_reverse(
             [this](auto i) {
-                const auto& region = std::get<i>(regions_);
+                const auto& region = std::get<i>(_regions);
                 if (region.exit) {
-                    region.exit(std::get<i>(*active_), nullptr, context_);
+                    region.exit(std::get<i>(*_active), nullptr, _context);
                 }
             },
             Indices{});
-        saved_ = active_;
-        active_.reset();
-        busy_ = false;
+        _saved = _active;
+        _active.reset();
+        _busy = false;
         return true;
     }
 
     // Return a copy of the configuration, if the AND state is active.
-    std::optional<Configuration> configuration() const noexcept { return active_; }
+    std::optional<Configuration> configuration() const noexcept { return _active; }
 
     // Select first, then exit, run effects, publish the tuple and enter.
     DispatchResult dispatch(const Event& event) noexcept {
-        if (!active_ || busy_) {
+        if (!_active || _busy) {
             return DispatchResult::InactiveOrBusy;
         }
-        busy_ = true;
-        const Configuration before = *active_;
+        _busy = true;
+        const Configuration before = *_active;
         auto next = before;
         std::tuple<RegionDecision<States>...> decisions;
         bool handled = false;
 
         for_each(
             [&](auto i) {
-                const auto& region = std::get<i>(regions_);
+                const auto& region = std::get<i>(_regions);
                 auto& decision = std::get<i>(decisions);
                 if (region.select) {
-                    decision = region.select(std::get<i>(before), before, event, context_);
+                    decision = region.select(std::get<i>(before), before, event, _context);
                 }
                 if (decision.transition) {
                     std::get<i>(next) = decision.transition->next_leaf;
@@ -127,36 +127,36 @@ public:
 
         for_each_reverse(
             [&](auto i) {
-                const auto& region = std::get<i>(regions_);
+                const auto& region = std::get<i>(_regions);
                 const auto& decision = std::get<i>(decisions);
                 if (region.exit && decision.transition) {
-                    region.exit(std::get<i>(before), &*decision.transition, context_);
+                    region.exit(std::get<i>(before), &*decision.transition, _context);
                 }
             },
             Indices{});
 
         for_each(
             [&](auto i) {
-                const auto& region = std::get<i>(regions_);
+                const auto& region = std::get<i>(_regions);
                 const auto& decision = std::get<i>(decisions);
                 if (region.effect && (decision.consumed || decision.transition)) {
-                    region.effect(std::get<i>(before), event, decision, context_);
+                    region.effect(std::get<i>(before), event, decision, _context);
                 }
             },
             Indices{});
 
-        active_ = next;
+        _active = next;
         for_each(
             [&](auto i) {
-                const auto& region = std::get<i>(regions_);
+                const auto& region = std::get<i>(_regions);
                 const auto& decision = std::get<i>(decisions);
                 if (region.enter && decision.transition) {
-                    region.enter(std::get<i>(next), &*decision.transition, context_);
+                    region.enter(std::get<i>(next), &*decision.transition, _context);
                 }
             },
             Indices{});
 
-        busy_ = false;
+        _busy = false;
         return handled ? DispatchResult::Handled : DispatchResult::Unhandled;
     }
 
@@ -166,25 +166,25 @@ private:
     // Assemble one initial leaf from each region descriptor.
     Configuration default_configuration() const noexcept {
         return std::apply(
-            [](const auto&... region) { return Configuration{region.initial_leaf...}; }, regions_);
+            [](const auto&... region) { return Configuration{region.initial_leaf...}; }, _regions);
     }
 
     // Publish a starting configuration before entering its regions.
     bool start_with(Configuration configuration) noexcept {
-        if (active_ || busy_) {
+        if (_active || _busy) {
             return false;
         }
-        busy_ = true;
-        active_ = configuration;
+        _busy = true;
+        _active = configuration;
         for_each(
             [this](auto i) {
-                const auto& region = std::get<i>(regions_);
+                const auto& region = std::get<i>(_regions);
                 if (region.enter) {
-                    region.enter(std::get<i>(*active_), nullptr, context_);
+                    region.enter(std::get<i>(*_active), nullptr, _context);
                 }
             },
             Indices{});
-        busy_ = false;
+        _busy = false;
         return true;
     }
 
@@ -200,11 +200,11 @@ private:
         (fn(std::integral_constant<std::size_t, sizeof...(I) - 1 - I>{}), ...);
     }
 
-    Context& context_;
-    std::tuple<Region<States>...> regions_;
-    std::optional<Configuration> active_;
-    std::optional<Configuration> saved_;
-    bool busy_ = false;
+    Context& _context;
+    std::tuple<Region<States>...> _regions;
+    std::optional<Configuration> _active;
+    std::optional<Configuration> _saved;
+    bool _busy = false;
 };
 
 } // namespace hsm

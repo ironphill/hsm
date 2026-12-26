@@ -52,20 +52,20 @@ template<class Entry>
 class Trace {
 public:
     void add(const Entry& entry) noexcept {
-        check(size_ < entries_.size(), "Test trace exceeded its capacity", __FILE__, __LINE__);
-        entries_[size_++] = entry;
+        check(_size < _entries.size(), "Test trace exceeded its capacity", __FILE__, __LINE__);
+        _entries[_size++] = entry;
     }
 
-    void clear() noexcept { size_ = 0; }
+    void clear() noexcept { _size = 0; }
 
     bool matches(std::initializer_list<Entry> expected) const noexcept {
-        return size_ == expected.size() &&
-               std::equal(expected.begin(), expected.end(), entries_.begin());
+        return _size == expected.size() &&
+               std::equal(expected.begin(), expected.end(), _entries.begin());
     }
 
 private:
-    std::array<Entry, 64> entries_{};
-    std::size_t size_ = 0;
+    std::array<Entry, 64> _entries{};
+    std::size_t _size = 0;
 };
 
 } // namespace hsm_test

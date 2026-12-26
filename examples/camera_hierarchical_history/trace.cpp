@@ -45,27 +45,27 @@ void Trace::add(Action action) noexcept {
     if (action == Action::None) {
         return;
     }
-    if (size_ == actions_.size()) {
-        overflow_ = true;
+    if (_size == _actions.size()) {
+        _overflow = true;
         return;
     }
-    actions_[size_++] = action;
+    _actions[_size++] = action;
 }
 
 bool Trace::matches(std::initializer_list<Action> expected) const noexcept {
-    return !overflow_ && size_ == expected.size() &&
-           std::equal(expected.begin(), expected.end(), actions_.begin());
+    return !_overflow && _size == expected.size() &&
+           std::equal(expected.begin(), expected.end(), _actions.begin());
 }
 
 void Trace::clear() noexcept {
-    size_ = 0;
-    overflow_ = false;
+    _size = 0;
+    _overflow = false;
 }
 
 void Trace::print(std::string_view title) const {
     std::cout << title << '\n';
-    for (std::size_t i = 0; i < size_; ++i) {
-        std::cout << "  " << action_name(actions_[i]) << '\n';
+    for (std::size_t i = 0; i < _size; ++i) {
+        std::cout << "  " << action_name(_actions[i]) << '\n';
     }
 }
 

@@ -22,12 +22,12 @@ public:
 
     // Use ordinary entry with a validated model and no history storage.
     HierarchicalMachine(const Topology<Id, N>& model, Registry states) noexcept
-        : model_(model), states_(states) {}
+        : _model(model), _states(states) {}
 
     // Reuse the history helper's model so the two tables cannot disagree.
     HierarchicalMachine(History<Id, N>& history, Registry states) noexcept
         : HierarchicalMachine(history.topology(), states) {
-        history_ = &history;
+        _history = &history;
     }
 
     HierarchicalMachine(const Topology<Id, N>&&, Registry) = delete;
@@ -40,57 +40,57 @@ public:
 
     // Enter the root and its initial descendants.
     bool start() noexcept {
-        const auto root = model_.root();
-        if (!root || leaf_ || busy_) {
+        const auto root = _model.root();
+        if (!root || _leaf || _busy) {
             return false;
         }
-        for (auto* state : states_) {
+        for (auto* state : _states) {
             if (!state) {
                 return false;
             }
         }
-        busy_ = true;
-        enter_path(*model_.initial_leaf(*root), std::nullopt);
-        busy_ = false;
+        _busy = true;
+        enter_path(*_model.initial_leaf(*root), std::nullopt);
+        _busy = false;
         return true;
     }
 
     // Save the outgoing history, exit the active path, and deactivate.
     bool stop() noexcept {
-        if (!leaf_ || busy_) {
+        if (!_leaf || _busy) {
             return false;
         }
-        if (history_ && !history_->record_exits(*leaf_)) {
+        if (_history && !_history->record_exits(*_leaf)) {
             return false;
         }
-        busy_ = true;
+        _busy = true;
         exit_path(std::nullopt);
-        leaf_.reset();
-        busy_ = false;
+        _leaf.reset();
+        _busy = false;
         return true;
     }
 
     // Publish the leaf from the most recently completed step.
-    std::optional<Id> active_leaf() const noexcept { return leaf_; }
+    std::optional<Id> active_leaf() const noexcept { return _leaf; }
 
     // Offer an event to the leaf and then to its ancestors.
     DispatchResult dispatch(const Event& event) noexcept {
-        if (!leaf_ || busy_) {
+        if (!_leaf || _busy) {
             return DispatchResult::InactiveOrBusy;
         }
-        busy_ = true;
+        _busy = true;
         const auto result = dispatch_path(event);
-        busy_ = false;
+        _busy = false;
         return result;
     }
 
 private:
     // Access a state whose ID has already been checked against the model.
-    State<Id, Event>& state(Id id) const noexcept { return *states_[static_cast<std::size_t>(id)]; }
+    State<Id, Event>& state(Id id) const noexcept { return *_states[static_cast<std::size_t>(id)]; }
 
     // Walk upward until a state consumes the event or requests a change.
     DispatchResult dispatch_path(const Event& event) noexcept {
-        for (auto source = leaf_; source; source = model_.parent(*source)) {
+        for (auto source = _leaf; source; source = _model.parent(*source)) {
             const auto reply = state(*source).handle(event);
             switch (reply.outcome) {
             case Outcome::Unhandled:
@@ -107,17 +107,17 @@ private:
     // Validate a request and execute the selected transition in three phases.
     DispatchResult transition(Id source, const Event& event,
                               const EventResult<Id>& reply) noexcept {
-        if (!reply.target || !model_.contains(*reply.target)) {
+        if (!reply.target || !_model.contains(*reply.target)) {
             return DispatchResult::InvalidTransition;
         }
         const Id target = *reply.target;
-        if (reply.entry != HistoryEntry::Initial && (!history_ || !model_.initial_child(target))) {
+        if (reply.entry != HistoryEntry::Initial && (!_history || !_model.initial_child(target))) {
             return DispatchResult::InvalidTransition;
         }
 
-        auto boundary = model_.external_boundary(source, target);
+        auto boundary = _model.external_boundary(source, target);
         if (reply.kind == TransitionKind::Local) {
-            if (source == target || !model_.within(target, source)) {
+            if (source == target || !_model.within(target, source)) {
                 return DispatchResult::InvalidTransition;
             }
             boundary = source;
@@ -137,16 +137,16 @@ private:
     // Remember exited composites, then choose the actual destination leaf.
     std::optional<Id> resolve_entry(Id target, std::optional<Id> boundary,
                                     HistoryEntry entry) noexcept {
-        if (history_ && !history_->record_exits(*leaf_, boundary)) {
+        if (_history && !_history->record_exits(*_leaf, boundary)) {
             return std::nullopt;
         }
-        return entry == HistoryEntry::Initial ? model_.initial_leaf(target)
-                                              : history_->resolve(target, entry);
+        return entry == HistoryEntry::Initial ? _model.initial_leaf(target)
+                                              : _history->resolve(target, entry);
     }
 
     // Exit descendants from the old leaf up to the retained boundary.
     void exit_path(std::optional<Id> boundary) noexcept {
-        for (auto id = leaf_; id != boundary; id = model_.parent(*id)) {
+        for (auto id = _leaf; id != boundary; id = _model.parent(*id)) {
             state(*id).on_exit();
         }
     }
@@ -155,20 +155,20 @@ private:
     void enter_path(Id next, std::optional<Id> boundary) noexcept {
         std::array<Id, N> path;
         std::size_t count = 0;
-        for (std::optional<Id> id = next; id != boundary; id = model_.parent(*id)) {
+        for (std::optional<Id> id = next; id != boundary; id = _model.parent(*id)) {
             path[count++] = *id;
         }
         while (count != 0) {
             state(path[--count]).on_entry();
         }
-        leaf_ = next;
+        _leaf = next;
     }
 
-    const Topology<Id, N>& model_;
-    const Registry states_;
-    History<Id, N>* history_ = nullptr;
-    std::optional<Id> leaf_;
-    bool busy_ = false;
+    const Topology<Id, N>& _model;
+    const Registry _states;
+    History<Id, N>* _history = nullptr;
+    std::optional<Id> _leaf;
+    bool _busy = false;
 };
 
 } // namespace hsm::objects

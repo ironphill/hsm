@@ -22,7 +22,7 @@ public:
     // Write a frame in place or finish the clip and return to preview.
     Reply handle(const Event& event) noexcept override {
         if (event == Event::FrameReady) {
-            trace_.add(Action::WriteFrame);
+            _trace.add(Action::WriteFrame);
             return Reply::handled();
         }
         return event == Event::FinishClip ? Reply::go(Id::Previewing) : Reply::unhandled();

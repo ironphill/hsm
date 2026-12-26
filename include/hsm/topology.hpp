@@ -28,7 +28,7 @@ public:
     using Nodes = std::array<TopologyNode<Id>, N>;
 
     // Copy and validate the parent and default-child links.
-    explicit Topology(Nodes nodes) noexcept : nodes_(nodes), valid_(validate()) {}
+    explicit Topology(Nodes nodes) noexcept : _nodes(nodes), _valid(validate()) {}
 
     Topology(const Topology&) = default;
     Topology(Topology&&) = default;
@@ -37,32 +37,32 @@ public:
     ~Topology() = default;
 
     // Report whether all nodes belong to a single valid tree.
-    bool valid() const noexcept { return valid_; }
+    bool valid() const noexcept { return _valid; }
 
     // Test whether an enum value indexes a node.
     static bool contains(Id state) noexcept { return static_cast<std::uintmax_t>(state) < N; }
 
     // Return the parent of a node. The root has no parent.
     std::optional<Id> parent(Id state) const noexcept {
-        if (!valid_ || !contains(state)) {
+        if (!_valid || !contains(state)) {
             return std::nullopt;
         }
-        return nodes_[static_cast<std::size_t>(state)].parent;
+        return _nodes[static_cast<std::size_t>(state)].parent;
     }
 
     // Return the default child. A leaf has no child.
     std::optional<Id> initial_child(Id state) const noexcept {
-        if (!valid_ || !contains(state)) {
+        if (!_valid || !contains(state)) {
             return std::nullopt;
         }
-        return nodes_[static_cast<std::size_t>(state)].initial_child;
+        return _nodes[static_cast<std::size_t>(state)].initial_child;
     }
 
     // Find the unique top-level state.
     std::optional<Id> root() const noexcept {
-        if (valid_) {
+        if (_valid) {
             for (std::size_t i = 0; i < N; ++i) {
-                if (!nodes_[i].parent) {
+                if (!_nodes[i].parent) {
                     return static_cast<Id>(i);
                 }
             }
@@ -72,7 +72,7 @@ public:
 
     // Test ancestry, allowing a state to be within itself.
     bool within(Id state, Id owner) const noexcept {
-        if (!valid_ || !contains(state) || !contains(owner)) {
+        if (!_valid || !contains(state) || !contains(owner)) {
             return false;
         }
         for (std::optional<Id> current = state; current; current = parent(*current)) {
@@ -85,7 +85,7 @@ public:
 
     // Descend from a declared target along ordinary initial links.
     std::optional<Id> initial_leaf(Id state) const noexcept {
-        if (!valid_ || !contains(state)) {
+        if (!_valid || !contains(state)) {
             return std::nullopt;
         }
         while (const auto child = initial_child(state)) {
@@ -129,10 +129,10 @@ private:
     bool validate() const noexcept {
         std::size_t roots = 0;
         for (std::size_t i = 0; i < N; ++i) {
-            const auto& node = nodes_[i];
+            const auto& node = _nodes[i];
             if (node.parent) {
                 if (!contains(*node.parent) ||
-                    !nodes_[static_cast<std::size_t>(*node.parent)].initial_child) {
+                    !_nodes[static_cast<std::size_t>(*node.parent)].initial_child) {
                     return false;
                 }
             } else {
@@ -140,7 +140,7 @@ private:
             }
             if (node.initial_child &&
                 (!contains(*node.initial_child) ||
-                 nodes_[static_cast<std::size_t>(*node.initial_child)].parent !=
+                 _nodes[static_cast<std::size_t>(*node.initial_child)].parent !=
                      static_cast<Id>(i))) {
                 return false;
             }
@@ -148,21 +148,21 @@ private:
         if (roots != 1) {
             return false;
         }
-        for (const auto& node : nodes_) {
+        for (const auto& node : _nodes) {
             auto ancestor = node.parent;
             std::size_t hops = 0;
             while (ancestor) {
                 if (++hops >= N) {
                     return false;
                 }
-                ancestor = nodes_[static_cast<std::size_t>(*ancestor)].parent;
+                ancestor = _nodes[static_cast<std::size_t>(*ancestor)].parent;
             }
         }
         return true;
     }
 
-    const Nodes nodes_;
-    const bool valid_;
+    const Nodes _nodes;
+    const bool _valid;
 };
 
 template<class Id, std::size_t N>

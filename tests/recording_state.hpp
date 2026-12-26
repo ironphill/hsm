@@ -34,18 +34,18 @@ public:
     using Call = StateCall<Id, Event>;
     using Reply = hsm::objects::EventResult<Id>;
 
-    RecordingState(Id id, Trace<Call>& trace) noexcept : id_(id), trace_(trace) {}
+    RecordingState(Id id, Trace<Call>& trace) noexcept : _id(id), _trace(trace) {}
 
     Reply handle(const Event& event) noexcept override {
-        record({Hook::Handle, id_, event});
+        record({Hook::Handle, _id, event});
         return reply;
     }
 
-    void on_entry() noexcept override { record({Hook::Entry, id_}); }
-    void on_exit() noexcept override { record({Hook::Exit, id_}); }
+    void on_entry() noexcept override { record({Hook::Entry, _id}); }
+    void on_exit() noexcept override { record({Hook::Exit, _id}); }
 
     void on_transition(const Event& event, Id target) noexcept override {
-        record({Hook::Transition, id_, event, target});
+        record({Hook::Transition, _id, event, target});
     }
 
     Reply reply{};
@@ -53,14 +53,14 @@ public:
 
 private:
     void record(const Call& call) noexcept {
-        trace_.add(call);
+        _trace.add(call);
         if (observe) {
             observe(call);
         }
     }
 
-    Id id_;
-    Trace<Call>& trace_;
+    Id _id;
+    Trace<Call>& _trace;
 };
 
 } // namespace hsm_test

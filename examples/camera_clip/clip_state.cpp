@@ -36,12 +36,12 @@ void ClipState::on_transition(const E& event, S) noexcept {
 }
 
 const StateActions& ClipState::actions() const noexcept {
-    return state_actions[static_cast<std::size_t>(id_)];
+    return state_actions[static_cast<std::size_t>(_id)];
 }
 
 const Rule* ClipState::find_rule(E event) const noexcept {
     for (const auto& rule : rules) {
-        if (rule.source == id_ && rule.event == event) {
+        if (rule.source == _id && rule.event == event) {
             return &rule;
         }
     }

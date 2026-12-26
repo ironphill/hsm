@@ -24,7 +24,7 @@ public:
     using Registry = std::array<std::reference_wrapper<State<Id, Event>>, N>;
 
     // Supply one state per enum index. Each state must outlive the machine.
-    explicit FlatMachine(Registry states) noexcept : states_(states) {}
+    explicit FlatMachine(Registry states) noexcept : _states(states) {}
 
     FlatMachine(const FlatMachine&) = delete;
     FlatMachine(FlatMachine&&) = delete;
@@ -34,40 +34,40 @@ public:
 
     // Enter the application-selected initial state.
     bool start(Id initial) noexcept {
-        if (current_ || busy_ || !valid_id(initial)) {
+        if (_current || _busy || !valid_id(initial)) {
             return false;
         }
-        busy_ = true;
+        _busy = true;
         state(initial).on_entry();
-        current_ = initial;
-        busy_ = false;
+        _current = initial;
+        _busy = false;
         return true;
     }
 
     // Exit the current state and mark the machine inactive.
     bool stop() noexcept {
-        if (!current_ || busy_) {
+        if (!_current || _busy) {
             return false;
         }
-        busy_ = true;
-        state(*current_).on_exit();
-        current_.reset();
-        busy_ = false;
+        _busy = true;
+        state(*_current).on_exit();
+        _current.reset();
+        _busy = false;
         return true;
     }
 
     // Publish the most recent completed current state.
-    std::optional<Id> current() const noexcept { return current_; }
+    std::optional<Id> current() const noexcept { return _current; }
 
     // Dispatch to just the current state and apply a valid transition.
     DispatchResult dispatch(const Event& event) noexcept {
-        if (!current_ || busy_) {
+        if (!_current || _busy) {
             return DispatchResult::InactiveOrBusy;
         }
-        busy_ = true;
-        auto& source = state(*current_);
+        _busy = true;
+        auto& source = state(*_current);
         const auto result = apply(source, event, source.handle(event));
-        busy_ = false;
+        _busy = false;
         return result;
     }
 
@@ -77,7 +77,7 @@ private:
 
     // Access a state whose ID has already been validated.
     State<Id, Event>& state(Id id) const noexcept {
-        return states_[static_cast<std::size_t>(id)].get();
+        return _states[static_cast<std::size_t>(id)].get();
     }
 
     // Complete a flat step using exit, transition action, then entry.
@@ -97,13 +97,13 @@ private:
         source.on_exit();
         source.on_transition(event, target);
         state(target).on_entry();
-        current_ = target;
+        _current = target;
         return DispatchResult::Transitioned;
     }
 
-    const Registry states_;
-    std::optional<Id> current_;
-    bool busy_ = false;
+    const Registry _states;
+    std::optional<Id> _current;
+    bool _busy = false;
 };
 
 } // namespace hsm::objects

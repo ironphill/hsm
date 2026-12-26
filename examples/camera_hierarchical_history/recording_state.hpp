@@ -22,7 +22,7 @@ public:
     // Handle frames or pauses. Leave session events to the parent.
     Reply handle(const Event& event) noexcept override {
         if (event == Event::FrameReady) {
-            trace_.add(Action::WriteFrame);
+            _trace.add(Action::WriteFrame);
             return Reply::handled();
         }
         return event == Event::Pause ? Reply::go(Id::Paused) : Reply::unhandled();

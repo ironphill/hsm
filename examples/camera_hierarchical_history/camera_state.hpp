@@ -13,7 +13,7 @@ class CameraState : public hsm::objects::State<Id, Event> {
 public:
     // Store lifecycle actions supplied by a concrete camera state.
     CameraState(Trace& trace, Action entry, Action exit) noexcept
-        : trace_(trace), entry_(entry), exit_(exit) {}
+        : _trace(trace), _entry(entry), _exit(exit) {}
 
     CameraState(const CameraState&) = default;
     CameraState(CameraState&&) = default;
@@ -22,17 +22,17 @@ public:
     ~CameraState() override = default;
 
     // Run the registered camera entry action.
-    void on_entry() noexcept override { trace_.add(entry_); }
+    void on_entry() noexcept override { _trace.add(_entry); }
 
     // Run the registered camera exit action.
-    void on_exit() noexcept override { trace_.add(exit_); }
+    void on_exit() noexcept override { _trace.add(_exit); }
 
 protected:
-    Trace& trace_;
+    Trace& _trace;
 
 private:
-    Action entry_;
-    Action exit_;
+    Action _entry;
+    Action _exit;
 };
 
 } // namespace examples::camera_hierarchical_history

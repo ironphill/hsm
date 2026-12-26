@@ -14,7 +14,7 @@ namespace examples::camera_clip {
 class ClipState final : public hsm::objects::State<S, E> {
 public:
     // Bind this state object to its camera rules and actions.
-    explicit ClipState(S id) noexcept : id_(id) {}
+    explicit ClipState(S id) noexcept : _id(id) {}
 
     ClipState(const ClipState&) = default;
     ClipState(ClipState&&) = default;
@@ -44,7 +44,7 @@ private:
     // Log the simulated hardware or file operation.
     static void perform(std::string_view action) noexcept;
 
-    S id_;
+    S _id;
 };
 
 } // namespace examples::camera_clip

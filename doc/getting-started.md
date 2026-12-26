@@ -53,7 +53,7 @@ The program checks both the result of each dispatch and the active leaf. This ca
 
 ## Complete program
 
-Create a `build` directory in the repository root if needed. Save this program as `build/camera.cpp`.
+Start in the HSM repository root, where you can find [CMakeLists.txt](../CMakeLists.txt) and [include/hsm/](../include/hsm/). Create a `build` directory if needed and save this program as `build/camera.cpp`.
 
 ```cpp
 #include "hsm/hierarchical_machine.hpp"
@@ -125,6 +125,8 @@ int main()
 ```
 
 ## Build and run
+
+The commands below compile the example directly. The compiler searches `include/` for `hsm/hierarchical_machine.hpp`. If you are upgrading an existing build, see the [1.0.0 path changes](../CHANGELOG.md#updating-an-existing-build).
 
 On Linux, run these commands from the repository root.
 

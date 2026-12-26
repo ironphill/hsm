@@ -27,7 +27,7 @@ public:
     // Record the transition action after closing the session.
     void on_transition(const Event& event, Id) noexcept override {
         if (event == Event::FinishClip) {
-            trace_.add(Action::FinishClip);
+            _trace.add(Action::FinishClip);
         }
     }
 };

@@ -39,9 +39,9 @@ public:
     void print(std::string_view title) const;
 
 private:
-    std::array<Action, 32> actions_{};
-    std::size_t size_ = 0;
-    bool overflow_ = false;
+    std::array<Action, 32> _actions{};
+    std::size_t _size = 0;
+    bool _overflow = false;
 };
 
 } // namespace examples::camera_hierarchical_product

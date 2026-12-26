@@ -11,7 +11,7 @@ namespace examples::camera_hierarchical_product {
 class LiveState final : public State {
 public:
     // Associate the AND state with the application-owned product.
-    explicit LiveState(Product& product) noexcept : product_(product) {}
+    explicit LiveState(Product& product) noexcept : _product(product) {}
 
     LiveState(const LiveState&) = default;
     LiveState(LiveState&&) = default;
@@ -20,27 +20,27 @@ public:
     ~LiveState() override = default;
 
     // Enter Live with both regions in their default states.
-    void on_entry() noexcept override { healthy_ = product_.start() && healthy_; }
+    void on_entry() noexcept override { _healthy = _product.start() && _healthy; }
 
     // Stop both regions before the outer machine exits any ancestor.
-    void on_exit() noexcept override { healthy_ = product_.stop() && healthy_; }
+    void on_exit() noexcept override { _healthy = _product.stop() && _healthy; }
 
     // Leave Live on Sleep and offer other events to the active regions.
     Reply handle(const Event& event) noexcept override {
         if (event == Event::Sleep) {
             return Reply::go(Id::Standby);
         }
-        const auto result = product_.dispatch(event);
-        healthy_ = healthy_ && result != hsm::DispatchResult::InactiveOrBusy;
+        const auto result = _product.dispatch(event);
+        _healthy = _healthy && result != hsm::DispatchResult::InactiveOrBusy;
         return result == hsm::DispatchResult::Handled ? Reply::handled() : Reply::unhandled();
     }
 
     // Report whether the product stayed synchronized with the outer state.
-    bool healthy() const noexcept { return healthy_; }
+    bool healthy() const noexcept { return _healthy; }
 
 private:
-    Product& product_;
-    bool healthy_ = true;
+    Product& _product;
+    bool _healthy = true;
 };
 
 } // namespace examples::camera_hierarchical_product

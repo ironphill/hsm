@@ -7,7 +7,9 @@
 [![Code coverage](https://codecov.io/gh/ironphill/hsm/branch/master/graph/badge.svg)](https://app.codecov.io/gh/ironphill/hsm)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-This lightweight, header-only C++17 library implements flat and hierarchical state machines (HSMs). It depends only on the C++17 standard library.
+HSM is a header-only C++17 library for flat and hierarchical state machines. It depends only on the C++17 standard library.
+
+**Version 1.0.0** · [Changelog and migration guide](CHANGELOG.md) · [Getting started](doc/getting-started.md)
 
 In a hierarchical state machine, related states can share event handlers and resources through a common parent. The [HSM foundations guide](doc/hsm-foundations.md) introduces this approach to system design and links to David Harel's original paper on statecharts.
 
@@ -71,7 +73,7 @@ The build requires CMake 3.20 or later and a C++17 toolchain. On Linux with a si
 ```sh
 cmake -S . -B build/debug -DCMAKE_BUILD_TYPE=Debug
 cmake --build build/debug
-ctest --test-dir build/debug --output-on-failure
+ctest --test-dir build/debug --output-on-failure --no-tests=error
 ```
 
 On Windows with Visual Studio 2019 and the v142 C++ tools, use the provided presets.
@@ -84,7 +86,7 @@ ctest --preset vs2019-debug
 
 To build and test the Release configuration, use `vs2019-release` in the last two commands.
 
-CTest runs all seven examples and the library tests. Add `-L hsm-unit` to either CTest command to run only the [library tests](tests/README.md). The [GitHub Actions workflow](.github/workflows/ci.yml) runs both Debug and Release builds on Windows and Ubuntu for every push and pull request.
+CTest runs all seven camera examples and six library test suites. Add `-L hsm-unit` to either CTest command to run only the [library tests](tests/README.md). The [GitHub Actions workflow](.github/workflows/ci.yml) runs both Debug and Release builds on Windows and Ubuntu for every push and pull request.
 
 **C++ formatting.** Use clang-format 22.1.2 to match CI. To enable the [pre-commit hook](.githooks/pre-commit), run `git config --local core.hooksPath .githooks` once per clone. The hook checks the staged contents of changed C++ files without modifying them. If a check fails, run `clang-format -i <file>`, review the diff, and stage the intended changes again. CI checks all tracked C++ files on pushes and pull requests.
 
@@ -123,7 +125,7 @@ Coverage instrumentation is opt-in and supports GCC and Clang with the GNU-style
 
 ## Integrating the library
 
-Add the repository root as a CMake subdirectory and link your application to `hsm::hsm`. This interface target supplies the include path and requires C++17 or later. The following example assumes the repository is in `third_party/hsm`.
+With CMake 3.20 or later, add the repository root as a subdirectory and link your application to `hsm::hsm`. This interface target supplies the include path and requires C++17 or later. The following example assumes the repository is in `third_party/hsm`.
 
 ```cmake
 add_subdirectory(third_party/hsm hsm-build)
@@ -133,7 +135,7 @@ target_link_libraries(my_app PRIVATE hsm::hsm)
 
 When added as a subdirectory, HSM defines only the library and its alias. To build the examples, run the tests or enable coverage, [configure HSM as the top-level project](#build-and-test).
 
-The headers are under `include/hsm/`. For a build without CMake, add `include` to the compiler's include path, compile in C++17 mode, and include the relevant `hsm/*.hpp` headers.
+For a build without CMake, compile in C++17 mode and add `third_party/hsm/include` to the compiler's include path. With either build method, include headers relative to that directory, for example `#include <hsm/hierarchical_machine.hpp>`.
 
 ## Reference examples
 

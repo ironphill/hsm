@@ -157,10 +157,10 @@ The examples simulate camera operations and verify state configurations or actio
 | [Getting started](doc/getting-started.md) | A complete camera recorder example with build instructions and expected results. |
 | [Library architecture](doc/library-architecture.md) | The C++ interfaces, transition paths, callback order, and memory use. |
 | [Test documentation](tests/README.md) | What each test verifies and how to run it individually. |
-| [Research paper](paper/single_active_leaf_hsm.tex) | Statechart semantics, implementation choices, and costs for embedded systems. |
+| [Research paper](paper/hsm-cpp17.tex) | Statechart semantics, implementation choices, and costs for embedded systems. |
 
 ## Paper and license
 
-To build the PDF from the [LaTeX source](paper/single_active_leaf_hsm.tex), run `latexmk -pdf single_active_leaf_hsm.tex` from `paper/`. The build requires TikZ, `float`, `geometry`, `hyperref`, and `url`.
+To build `hsm-cpp17.pdf` from the [LaTeX source](paper/hsm-cpp17.tex), run `latexmk -pdf hsm-cpp17.tex` from `paper/`. The build requires TikZ, `float`, `geometry`, `hyperref`, and `url`.
 
 The project is available under the [MIT License](LICENSE).

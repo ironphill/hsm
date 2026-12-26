@@ -163,4 +163,4 @@ sequenceDiagram
 
 Both follow-ups see the updated configuration. Storage handles `ClipInterrupted` in `Missing` to flag the clip for recovery. Capture handles `StorageUnavailable` in `Previewing` to disable clip controls. [Orthogonal camera example](../examples/camera_product/camera_product.cpp)
 
-The [project paper](../paper/single_active_leaf_hsm.tex) describes the transition algorithm, the C++ implementation, and the cost of storing and traversing these models.
+The [project paper](../paper/hsm-cpp17.tex) describes the transition algorithm, the C++ implementation, and the cost of storing and traversing these models.

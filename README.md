@@ -9,7 +9,7 @@
 
 HSM is a header-only C++17 library for building statecharts with one class, [`hsm::tree::State<Event>`](include/hsm/tree/state.hpp). An exclusive state selects one child. A parallel state activates all its children. A state without children is a leaf. The root handles startup, dispatch and shutdown.
 
-[Getting started](doc/getting-started.md) | [Design and measurements](doc/simplified-tree-design.md) | [Migrating from 1.0.0](CHANGELOG.md#unreleased)
+**HSM 2.0.0** | [Getting started](doc/getting-started.md) | [Design and measurements](doc/simplified-tree-design.md) | [Migrating from 1.0.0](CHANGELOG.md#migrating-a-camera)
 
 In a hierarchical state machine, related states can share event handlers and resources through a common parent. The [HSM foundations guide](doc/hsm-foundations.md) introduces this approach to system design and links to David Harel's original paper on statecharts.
 

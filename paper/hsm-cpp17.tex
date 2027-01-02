@@ -144,15 +144,18 @@
 \maketitle
 
 \begin{abstract}
-A camera can pause a clip while keeping the encoder open. It can also
-track storage availability independently of recording. We express both
-relationships with one C++17 state type. An exclusive node selects one
-child, a parallel node activates all children, and the root coordinates
-each event. A read-only selection phase lets every region inspect the
-same configuration before any effects run. This article develops the
-tree, its transition and history rules, and a queued broadcast example.
-We also measure the cost of preparing and traversing the tree and
-describe tests for conflicting decisions and action ordering.
+Reactive systems often combine nested operating modes with independent
+subsystems that respond to the same events. This paper presents a C++17
+implementation of the core features of David Harel's statechart
+formalism~\cite{harel1987}, including hierarchy, orthogonality, and
+broadcast communication. A single state type represents leaves,
+exclusive groups with one active child, and parallel groups with all
+children active. All regions select their responses from the same
+configuration, and the root checks for conflicts before executing
+actions. The application queues internally generated events for
+broadcast after the current step. We describe how the tree restores
+state history, verify action ordering, and measure memory use and
+event dispatch time.
 \end{abstract}
 
 {\small\tableofcontents}

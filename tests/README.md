@@ -23,7 +23,7 @@ cmake --build --preset vs2019-debug
 ctest --preset vs2019-debug -L hsm-unit --no-tests=error
 ```
 
-Use the corresponding `Release` configuration or `vs2019-release` presets to test an optimized build. Run CTest without the label filter to include seven camera programs. The `camera-example` label selects these checks. The [trace runner](check_trace.cmake) checks the exit code and compares each program's output with its [expected trace](traces/). When changing a scenario, review any changed actions and their order before updating the expected file.
+Use the corresponding `Release` configuration or `vs2019-release` presets to test an optimized build. Run CTest without the label filter to include the seven camera programs and the [Moore and Mealy detector](../examples/moore_mealy/README.md). Select the detector with `-L detector-example`. For all 2,047 binary strings of length zero through ten, it compares each output with a direct check for the suffix `101`. The `camera-example` label selects the seven cameras. The [trace runner](check_trace.cmake) checks the exit code and compares each program's output with its [expected trace](traces/). When changing a scenario, review any changed actions and their order before updating the expected file.
 
 Each unit test name follows `hsm.<suite>.<case>`. To run one case from the repository root, use its full name.
 

@@ -88,7 +88,7 @@ ctest --preset vs2019-debug
 
 To build and test the Release configuration, use `vs2019-release` in the last two commands.
 
-A full run includes **38 tests**. Use `-L hsm-unit` for the 31 [library tests](tests/README.md) or `-L camera-example` for the seven camera programs and their expected action traces. The [GitHub Actions workflow](.github/workflows/ci.yml) runs both Debug and Release builds on Windows and Ubuntu for every push and pull request.
+A full run includes **39 tests**. Use `-L hsm-unit` for the 31 [library tests](tests/README.md), `-L camera-example` for the seven camera traces, or `-L detector-example` for the Moore and Mealy comparison. The [GitHub Actions workflow](.github/workflows/ci.yml) runs both Debug and Release builds on Windows and Ubuntu for every push and pull request.
 
 **C++ formatting.** Use clang-format 22.1.2 to match CI. To enable the [pre-commit hook](.githooks/pre-commit), run `git config --local core.hooksPath .githooks` once per clone. The hook checks the staged contents of changed C++ files without modifying them. If a check fails, run `clang-format -i <file>`, review the diff, and stage the intended changes again. CI checks all tracked C++ files on pushes and pull requests.
 
@@ -102,7 +102,7 @@ The [workspace tasks](.vscode/tasks.json) configure and build the project automa
 |---|---|
 | `HSM: Configure (Debug)` / `HSM: Configure (Release)` | Generate the CMake build files. |
 | `HSM: Build (Debug)` / `HSM: Build (Release)` | Configure and build all examples and tests. |
-| `HSM: Run example (Debug)` / `HSM: Run example (Release)` | Build the project, choose one of the seven examples, and run it with verbose CTest output. |
+| `HSM: Run example (Debug)` / `HSM: Run example (Release)` | Build the project, choose one of the eight examples, and run it with verbose CTest output. |
 | `HSM: Test (Debug)` / `HSM: Test (Release)` | Build the project and run the full CTest suite. |
 
 The tasks keep their build files in `build/vscode/debug` and `build/vscode/release`. Both directories are ignored by Git. The integrated terminal shows build messages, camera action traces, and test results.
@@ -141,7 +141,7 @@ For a build without CMake, compile in C++17 mode and add `third_party/hsm/includ
 
 ## Reference examples
 
-Each `examples/camera_*` directory contains its own CMake project, source files and supporting headers. To build just one camera from the repository root, run
+Each example directory contains its own CMake project, source files and supporting headers. To build one example from the repository root, run
 
 ```sh
 cmake -S examples/camera_flat -B build/flat -DCMAKE_BUILD_TYPE=Release
@@ -152,6 +152,7 @@ The example finds the public HSM headers in `include/` automatically. If you cop
 
 | Program | Demonstrates |
 |---|---|
+| [`moore_mealy`](examples/moore_mealy/README.md) | Two flat machines detect overlapping `101` sequences and trace the output of each bit. |
 | [`camera_flat`](examples/camera_flat/camera_flat.cpp) | Previewing and recording in a two-state machine, including frame handling and clip entry and exit. |
 | [`camera_hierarchical`](examples/camera_hierarchical/camera_hierarchical.cpp) | Recording and pausing inside a clip session with a parent-owned finish transition. |
 | [`camera_hierarchical_history`](examples/camera_hierarchical_history/camera_hierarchical_history.cpp) | Ordinary, shallow, and deep reentry after the camera powers off while paused. |
@@ -160,7 +161,7 @@ The example finds the public HSM headers in `include/` automatically. If you cop
 | [`camera_hierarchical_product`](examples/camera_hierarchical_product/camera_hierarchical_product.cpp) | Power and standby modes around a parallel group containing capture and storage. |
 | [`camera_history`](examples/camera_history/camera_history.cpp) | Exclusive history, parallel restart and clearing a subtree. |
 
-The examples simulate camera operations and verify state configurations or action traces. They run on a desktop without camera hardware.
+All examples run without camera hardware. The camera programs simulate device operations and verify state configurations or action traces.
 
 ## Documentation
 

@@ -217,7 +217,7 @@ The [library](../CMakeLists.txt) exposes the state class, reactions and history 
 
 ### Test strategy
 
-Both Debug and Release passed 38 CTest cases with Visual Studio 2019 on Windows x64. The [test inventory](../tests/README.md#state-tree) lists 31 library cases across seven suites. The [trace runner](../tests/check_trace.cmake) checks the exit status and output of each of the seven cameras.
+Both Debug and Release passed 39 CTest cases with Visual Studio 2019 on Windows x64. The [test inventory](../tests/README.md#state-tree) lists 31 library cases across seven suites. The [trace runner](../tests/check_trace.cmake) checks the exit status and output of each of the seven cameras. The [flat detector example](../examples/moore_mealy/README.md) compares Moore and Mealy outputs against the same suffix test.
 
 The flat test enumerates all 729 six-event sequences over `StartClip`, `FinishClip` and `FrameReady`. An independent Boolean recording flag and a frame counter determine the expected result, active states and cumulative frame count after each of the 4,374 events. Other tests cover reversed region order, inactive branches, conflicts, retry and callback visibility.
 

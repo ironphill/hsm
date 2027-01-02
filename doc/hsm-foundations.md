@@ -30,6 +30,15 @@ stateDiagram-v2
 
 The initial marker points to `Previewing`. The `Pause` and `Resume` edges create a cycle. The model declares `FinishClip` twice because each flat state defines its own outgoing edges. An event can also be consumed without traversing an edge. For example, `FrameReady` can write a frame while the camera stays in `Recording`.
 
+## Moore and Mealy outputs
+
+The [flat detector example](../examples/moore_mealy/README.md) reads one bit per event. It reports a match each time the input ends in `101`.
+
+- **Moore** computes its output from the active state. The output is high while `Detected` is active, including the interval between calls.
+- **Mealy** computes its output from the source state and input. The transition from `OneZero` on a `1` emits a match and returns to `One`. The example saves the result until the next bit so the caller can inspect it.
+
+For input `10101`, both produce `00101` when sampled after each dispatch. The final `1` of the first occurrence starts the second. Before the first input the Moore output is already defined as zero. The Mealy machine has yet to process an input.
+
 ## The hierarchy is a containment tree
 
 A **composite state** contains child states. A **leaf state** has no children. The tree below groups `Recording` and `Paused` under `ClipSession`, with `On` at the top. Each arrow shows containment from parent to child.

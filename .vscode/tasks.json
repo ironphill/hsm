@@ -102,7 +102,7 @@
         {
             "id": "hsmExample",
             "type": "pickString",
-            "description": "Choose an HSM camera example",
+            "description": "Choose an HSM example",
             "options": [
                 "camera_flat",
                 "camera_hierarchical",
@@ -110,7 +110,8 @@
                 "camera_clip",
                 "camera_product",
                 "camera_hierarchical_product",
-                "camera_history"
+                "camera_history",
+                "moore_mealy"
             ],
             "default": "camera_hierarchical"
         }

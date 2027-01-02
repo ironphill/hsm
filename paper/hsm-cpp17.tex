@@ -611,6 +611,40 @@ the camera is previewing. Both the leaf and the root decline that event.
 A subsequent start opens the file, a frame event writes once, and a
 finish closes the file and returns to preview.
 
+\subsection{Moore and Mealy outputs in a flat detector}
+
+The program in \path{examples/moore_mealy/} detects the bit sequence
+\texttt{101}. Each machine has one exclusive root with leaf children.
+The leaves remember how much of the pattern matches the end of the
+input seen so far. The root only dispatches events.
+
+\begin{center}
+\begin{tabular}{lcc|lcc}
+\hline
+Moore state & Input 0 & Input 1 & Mealy state & Input 0 & Input 1 \\
+\hline
+Idle (0)     & Idle & One      & Idle    & Idle/0 & One/0 \\
+One (0)      & OneZero & One   & One     & OneZero/0 & One/0 \\
+OneZero (0)  & Idle & Detected & OneZero & Idle/0 & One/1 \\
+Detected (1) & OneZero & One   & & & \\
+\hline
+\end{tabular}
+\end{center}
+
+The Moore column gives each state's output in parentheses.
+After dispatch the application reads \texttt{detected.is\_active()}.
+The Mealy columns give destination/output pairs. Only the transition
+from \texttt{OneZero} on a 1 produces a pulse. Its
+\texttt{on\_transition} hook sets a flag that the application clears
+before the next dispatch. The selector remains free of side effects.
+
+For input \texttt{10101} both programs report \texttt{00101} when
+sampled once per consumed bit. The Moore machine also has an initial
+zero before any input. After a match, the final 1 can start the next
+match. This explains why the Moore state \texttt{Detected} responds
+like \texttt{One} on the next input and why the Mealy transition
+returns to \texttt{One}.
+
 \subsection{Moving resource ownership to a parent}
 
 Adding a pause button changes the lifetime of the encoder. Suppose
@@ -1066,7 +1100,7 @@ restart of the parallel root can restore preview with storage ready.
 
 \subsection{Executable checks}
 
-CTest runs seven camera programs and checks each exit status and
+CTest checks the flat sequence detectors against a direct suffix test. It also runs seven camera programs and checks each exit status and
 action trace against the corresponding file in \path{tests/traces/}.
 The unit tests examine registration, the visibility of active peers
 during callbacks, invalid plans, conflicts, queued broadcasts and

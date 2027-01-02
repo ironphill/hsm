@@ -3,7 +3,7 @@
 
 # Changelog
 
-## 2.0.0 - Unreleased
+## 2.0.0 - 2027-01-02
 
 This is a breaking change. The library now uses [`hsm::tree::State<Event>`](include/hsm/state.hpp) for all statecharts. The separate machine, topology, registry, product and history implementations have been removed. The published 1.0.0 tag remains the historical reference.
 

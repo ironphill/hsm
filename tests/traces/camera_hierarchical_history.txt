@@ -1,0 +1,11 @@
+Normal return
+  Power on
+  Show preview
+Shallow history
+  Power on
+  Open file and start encoder
+  Enable frame writes
+Deep history
+  Power on
+  Open file and start encoder
+  Show paused indicator

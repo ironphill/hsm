@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <iostream>
 
-namespace examples::camera_hierarchical_history {
+namespace recorder {
 
 namespace {
 
@@ -69,4 +69,4 @@ void Trace::print(std::string_view title) const {
     }
 }
 
-} // namespace examples::camera_hierarchical_history
+} // namespace recorder

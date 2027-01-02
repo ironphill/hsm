@@ -3,48 +3,58 @@
 
 #pragma once
 
-#include "rule.hpp"
-#include "state_actions.hpp"
-#include "types.hpp"
+#include "clip_model.hpp"
+#include "hsm/tree/state.hpp"
+#include <iostream>
 
-#include <string_view>
+namespace clip {
+using namespace examples::camera_clip;
+using Node = hsm::tree::State<E>;
 
-namespace examples::camera_clip {
-
-class ClipState final : public hsm::objects::State<S, E> {
+// Bind each rule to its target once during construction. Only object references are
+// needed during selection. Effects run after all exit actions have finished.
+class ClipState final : public Node {
 public:
-    // Bind this state object to its camera rules and actions.
-    explicit ClipState(S id) noexcept : _id(id) {}
-
-    ClipState(const ClipState&) = default;
-    ClipState(ClipState&&) = default;
-    ClipState& operator=(const ClipState&) = default;
-    ClipState& operator=(ClipState&&) = default;
-    ~ClipState() override = default;
-
-    // Select this state's rule and run its action for a targetless event.
-    Reaction handle(const E& event) noexcept override;
-
-    // Run this state's entry action when the manager enters it.
-    void on_entry() noexcept override;
-
-    // Run this state's exit action when the manager leaves it.
-    void on_exit() noexcept override;
-
-    // Apply the declaring state's rule action between exit and entry.
-    void on_transition(const E& event, S) noexcept override;
+    void configure(S id, const std::array<ClipState, state_count>& states) {
+        _id = id;
+        for (const auto& rule : rules) {
+            if (rule.source == id)
+                _rules.push_back(
+                    {rule.event,
+                     rule.target ? &states[static_cast<std::size_t>(*rule.target)] : nullptr,
+                     rule.action});
+        }
+    }
 
 private:
-    // Look up the lifecycle actions for this state ID.
-    const StateActions& actions() const noexcept;
-
-    // Find the first rule for this state and event.
-    const Rule* find_rule(E event) const noexcept;
-
-    // Log the simulated hardware or file operation.
-    static void perform(std::string_view action) noexcept;
-
-    S _id;
+    struct Binding {
+        E event;
+        const Node* target;
+        std::string_view action;
+    };
+    S _id = S::Recorder;
+    std::vector<Binding> _rules;
+    Reaction handle(const E& event) const noexcept override {
+        for (const auto& binding : _rules)
+            if (binding.event == event)
+                return binding.target ? Reaction::go(*binding.target) : Reaction::handled();
+        return Reaction::unhandled();
+    }
+    static void perform(std::string_view action) noexcept {
+        if (!action.empty())
+            std::cout << action << '\n';
+    }
+    void on_entry() noexcept override {
+        perform(state_actions[static_cast<std::size_t>(_id)].entry);
+    }
+    void on_exit() noexcept override { perform(state_actions[static_cast<std::size_t>(_id)].exit); }
+    void on_handled(const E& event) noexcept override {
+        for (const auto& binding : _rules)
+            if (binding.event == event) {
+                perform(binding.action);
+                return;
+            }
+    }
+    void on_transition(const E& event, const Node&) noexcept override { on_handled(event); }
 };
-
-} // namespace examples::camera_clip
+} // namespace clip

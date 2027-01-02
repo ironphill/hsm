@@ -1,0 +1,9 @@
+Hierarchical camera
+  Show preview
+  Open file and start encoder
+  Enable frame writes
+  Suspend frame writes
+  Show paused indicator
+  Stop encoder and close file
+  Finish clip
+  Show preview

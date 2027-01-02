@@ -3,20 +3,29 @@
 
 #pragma once
 
-#include "hsm/object_machine.hpp"
-
-#include <cstddef>
-
-namespace examples::camera_hierarchical_product {
-
-enum class Id { Camera, Off, Powered, Live, Standby };
-enum class Event { PowerOn, PowerOff, Sleep, Wake, MediumInserted, MediumRemoved, StartClip };
-enum class Capture { Previewing, Recording };
-enum class Storage { Missing, Ready };
-
-using State = hsm::objects::State<Id, Event>;
-using Reaction = hsm::objects::EventResult<Id>;
-using Status = hsm::objects::DispatchResult;
-using Node = hsm::TopologyNode<Id>;
-
-} // namespace examples::camera_hierarchical_product
+#include "broadcast.hpp"
+#include <cstdio>
+namespace camera {
+enum class Event {
+    PowerOn,
+    PowerOff,
+    Sleep,
+    Wake,
+    MediumInserted,
+    MediumRemoved,
+    StartClip,
+    FrameReady,
+    ClipInterrupted,
+    StorageUnavailable
+};
+using Node = hsm::tree::State<Event>;
+using Result = hsm::tree::DispatchResult;
+struct Context {
+    Broadcast<Event> queue;
+    bool verbose = true;
+    void log(const char* action) const noexcept {
+        if (verbose)
+            std::puts(action);
+    }
+};
+} // namespace camera

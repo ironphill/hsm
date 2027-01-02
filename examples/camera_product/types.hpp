@@ -3,32 +3,25 @@
 
 #pragma once
 
-namespace examples::camera_product {
-
-enum class Capture { Previewing, Recording };
-enum class Storage { Missing, Ready };
+#include "broadcast.hpp"
+#include <cstdio>
+namespace camera {
 enum class Event {
     MediumInserted,
+    MediumRemoved,
     StartClip,
     FrameReady,
-    MediumRemoved,
     ClipInterrupted,
     StorageUnavailable
 };
-
-enum class Action : unsigned char {
-    ShowPreview,
-    StopClipFrames,
-    WriteClipFrame,
-    MarkClipInterrupted,
-    DisableClipControl,
-    OpenClip,
-    FlagClipForRecovery,
-    StorageReady,
-    StorageMissing
+using Node = hsm::tree::State<Event>;
+using Result = hsm::tree::DispatchResult;
+struct Context {
+    Broadcast<Event> queue;
+    bool verbose = true;
+    void log(const char* action) const noexcept {
+        if (verbose)
+            std::puts(action);
+    }
 };
-
-// Return the display label for an action.
-const char* action_name(Action action) noexcept;
-
-} // namespace examples::camera_product
+} // namespace camera

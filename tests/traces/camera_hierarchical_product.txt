@@ -1,0 +1,11 @@
+Hierarchical camera with orthogonal capture and storage
+  Power on
+  Enter capture region
+  Enter storage region
+  Exit storage region
+  Exit capture region
+  Enter capture region
+  Enter storage region
+  Exit storage region
+  Exit capture region
+  Power down

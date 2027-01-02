@@ -6,17 +6,9 @@ cmake_minimum_required(VERSION 3.20)
 project(hsm VERSION 1.0.0 LANGUAGES CXX)
 
 add_library(hsm INTERFACE
-    include/hsm/event_result.hpp
-    include/hsm/flat_machine.hpp
-    include/hsm/hierarchical_machine.hpp
-    include/hsm/history.hpp
+    include/hsm/tree/state.hpp
+    include/hsm/tree/reaction.hpp
     include/hsm/history_types.hpp
-    include/hsm/object_machine.hpp
-    include/hsm/orthogonal_product.hpp
-    include/hsm/region_types.hpp
-    include/hsm/state.hpp
-    include/hsm/topology.hpp
-    include/hsm/topology_node.hpp
 )
 add_library(hsm::hsm ALIAS hsm)
 
@@ -46,13 +38,7 @@ endif()
 
 enable_testing()
 
-add_subdirectory(examples/camera_clip)
-add_subdirectory(examples/camera_history)
-add_subdirectory(examples/camera_product)
-add_subdirectory(examples/camera_hierarchical_product)
-add_subdirectory(examples/camera_flat)
-add_subdirectory(examples/camera_hierarchical)
-add_subdirectory(examples/camera_hierarchical_history)
+add_subdirectory(examples)
 add_subdirectory(tests)
 
 set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT camera_flat)

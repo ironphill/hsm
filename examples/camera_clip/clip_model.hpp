@@ -12,16 +12,6 @@
 
 namespace examples::camera_clip {
 
-inline constexpr std::array links{
-    Link{std::nullopt, S::Previewing},  // Recorder
-    Link{S::Recorder, std::nullopt},    // Previewing
-    Link{S::Recorder, S::Preparing},    // ClipSession
-    Link{S::ClipSession, std::nullopt}, // Preparing
-    Link{S::ClipSession, std::nullopt}, // Recording
-    Link{S::ClipSession, std::nullopt}, // Paused
-    Link{S::Recorder, std::nullopt}     // CameraFault
-};
-
 inline constexpr std::array state_actions{
     StateActions{},
     StateActions{"Show live preview"},
@@ -31,7 +21,6 @@ inline constexpr std::array state_actions{
     StateActions{"Mark clip paused"},
     StateActions{"Report camera recording fault"}};
 
-static_assert(links.size() == state_count);
 static_assert(state_actions.size() == state_count);
 
 inline constexpr std::array rules{

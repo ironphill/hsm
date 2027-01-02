@@ -3,6 +3,20 @@
 
 # Changelog
 
+## Unreleased
+
+This is a breaking change. The library now uses [`hsm::tree::State<Event>`](include/hsm/tree/state.hpp) for all statecharts. The separate machine, topology, registry, product and history implementations have been removed. The published 1.0.0 tag remains the historical reference.
+
+### Migrating a camera
+
+1. Include `<hsm/tree/state.hpp>`. Keep the CMake target `hsm::hsm`. Use a named state object for each node and keep the objects at stable addresses until shutdown.
+2. Register children with `add_child`. Use `set_initial` for each exclusive composite. Construct a parallel node with `hsm::tree::Composition::Parallel` and add one child per region.
+3. Call `prepare()` once on the root. Child vectors and preparation require a heap during setup. After successful preparation the links stay fixed. Use `start()` for the configured defaults or supply a history mode. Arbitrary startup IDs are no longer supported.
+4. Override `Reaction handle(const Event&) const noexcept`. Return `Reaction::go(target)` with a state reference. Move actions out of selection into `on_handled` or `on_transition`. A transition reports `DispatchResult::Transitioned`. Entry callbacks see all newly active states.
+5. Dispatch from the root. Use `is_active()` for a guard or `for_each_active_leaf` to inspect the whole configuration. Check for `Conflict` and `InvalidTransition` before sending any follow-up. Stop the root before destroying any state.
+
+The seven camera targets retain their names. Each [example directory](README.md#reference-examples) builds independently with the public HSM headers. CTest verifies their output against [saved traces](tests/traces/). See the [walkthrough](doc/getting-started.md) and [design](doc/simplified-tree-design.md).
+
 ## 1.0.0 - 2026-12-26
 
 HSM 1.0.0 is a header-only C++17 library. It uses fixed-capacity storage and requires only the C++ standard library.
@@ -30,6 +44,6 @@ Use a fresh build directory so CMake picks up the new source path. Keep linking 
 ### Examples and documentation
 
 - The camera examples use `Reaction` as their local alias for `hsm::objects::EventResult<Id>`. Applications can keep their existing aliases without changes to `handle()`.
-- [Seven camera examples](README.md#reference-examples) demonstrate the library without camera hardware. The flat camera example now groups its state objects and machine in a dedicated `CameraMachine` fixture. CTest runs the examples alongside [61 library tests](tests/README.md).
+- [Seven camera examples](README.md#reference-examples) demonstrate the library without camera hardware. The flat camera example now groups its state objects and machine in a dedicated `CameraMachine` fixture. CTest runs the examples alongside 61 library tests.
 - The [getting started guide](doc/getting-started.md) walks through a five-state camera recorder. The [architecture guide](doc/library-architecture.md) explains dispatch, callback order, and memory use.
 - The paper source is now [hsm-cpp17.tex](paper/hsm-cpp17.tex). See the [PDF build instructions](README.md#paper-and-license).

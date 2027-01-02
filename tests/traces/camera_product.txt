@@ -1,0 +1,11 @@
+Show preview
+Storage missing
+Storage ready
+Open clip
+Write clip frame
+Stop accepting clip frames
+Mark clip interrupted
+Show preview
+Storage missing
+Flag clip for recovery
+Disable clip recording control

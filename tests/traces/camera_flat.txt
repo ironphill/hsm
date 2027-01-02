@@ -1,0 +1,6 @@
+Flat camera
+  Show preview
+  Open file and start encoder
+  Write frame
+  Stop encoder and close file
+  Show preview

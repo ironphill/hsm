@@ -5,10 +5,9 @@
 
 #include <array>
 #include <cstddef>
-#include <initializer_list>
 #include <string_view>
 
-namespace examples::camera_hierarchical {
+namespace recorder {
 
 enum class Action : unsigned char {
     None,
@@ -19,7 +18,7 @@ enum class Action : unsigned char {
     EnableFrameWrites,
     SuspendFrameWrites,
     ShowPaused,
-    FinishClip
+    FinishClip,
 };
 
 class Trace {
@@ -34,16 +33,12 @@ public:
     // Save a simulated action in fixed-capacity storage.
     void add(Action action) noexcept;
 
-    // Compare the entire trace, including the order of actions.
-    bool matches(std::initializer_list<Action> expected) const noexcept;
-
     // Print the checked actions for this demonstration.
     void print(std::string_view title) const;
 
 private:
     std::array<Action, 32> _actions{};
     std::size_t _size = 0;
-    bool _overflow = false;
 };
 
-} // namespace examples::camera_hierarchical
+} // namespace recorder

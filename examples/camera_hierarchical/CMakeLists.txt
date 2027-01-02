@@ -1,18 +1,14 @@
 # Copyright (c) 2026 Felix Tsipis
 # SPDX-License-Identifier: MIT
 
-add_executable(camera_hierarchical
-    camera_hierarchical.cpp
-    camera_state.hpp
-    clip_session_state.hpp
-    paused_state.hpp
-    preview_state.hpp
-    recording_state.hpp
-    root_state.hpp
-    trace.cpp
-    trace.h
-    types.hpp
-)
-target_link_libraries(camera_hierarchical PRIVATE hsm::hsm)
+cmake_minimum_required(VERSION 3.20)
+project(camera_hierarchical LANGUAGES CXX)
 
-add_test(NAME camera_hierarchical COMMAND camera_hierarchical)
+add_executable(camera_hierarchical camera_hierarchical.cpp trace.cpp)
+if(TARGET hsm::hsm)
+    target_link_libraries(camera_hierarchical PRIVATE hsm::hsm)
+else()
+    find_path(HSM_INCLUDE_DIR hsm/tree/state.hpp HINTS "${CMAKE_CURRENT_SOURCE_DIR}/../../include" REQUIRED)
+    target_include_directories(camera_hierarchical PRIVATE "${HSM_INCLUDE_DIR}")
+    target_compile_features(camera_hierarchical PRIVATE cxx_std_17)
+endif()

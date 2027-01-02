@@ -1,0 +1,11 @@
+Show live preview
+Open video file and start encoder
+Wait for the encoder to become ready
+Enable frame writes
+Encode and write video frame
+Suspend frame writes
+Mark clip paused
+Stop encoder and finalize video file
+Log clip interruption
+Report camera recording fault
+Show live preview

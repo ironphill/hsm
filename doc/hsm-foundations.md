@@ -42,7 +42,7 @@ flowchart TD
     ClipSession --> Paused
 ```
 
-In an **exclusive** hierarchy, each active composite has exactly one active child. If the active leaf is `Paused`, the active configuration is `On → ClipSession → Paused`. Storing `Paused` and walking its parent links recovers the whole active path. The project stores each state's parent and each composite's initial child in its [topology table](../include/hsm/topology.hpp).
+In an **exclusive** hierarchy, each active composite has exactly one active child. If the active leaf is `Paused`, the active configuration is `On → ClipSession → Paused`. The [state object](../include/hsm/tree/state.hpp) stores its immediate parent. Each exclusive composite also stores its initial child. The root publishes the active branch before running any entry actions.
 
 ## How a statechart combines both graphs
 
@@ -90,6 +90,10 @@ Shallow history restores the remembered immediate child and follows its ordinary
 
 ## Orthogonal regions and broadcast events
 
+The [tree camera](../examples/camera_hierarchical_product/camera_hierarchical_product.cpp) uses an exclusive root for power, with a parallel `Live` state inside `Powered`. Both `Capture` and `Storage` are active while live. Both regions decline `Sleep`, so the parent handles it once. Leaving `Live` exits storage first, then capture. One thread can run this sequence. Logical concurrency describes which states are active together.
+
+The [tree dispatcher](library-architecture.md#selecting-and-committing-a-tree-event) rejects conflicting transitions before running actions. For example, a request to leave `Live` from storage would conflict with an independent transition selected in capture. The application can instead have the common parent handle the event.
+
 ### Region and product graphs
 
 An **orthogonal composite** can have several active regions at the same time. A camera might track `Capture` and `Storage` independently. Its configuration can be written as a tuple such as `(Recording, Ready)`, with one active leaf from each region. The regions can still coordinate. For example, capture can check that storage is `Ready` before it takes a `StartClip` transition.
@@ -130,12 +134,12 @@ A flat enumeration of the whole system needs a state for each reachable combinat
 
 ### Dispatch and queued broadcasts
 
-A **broadcast event** can be offered to multiple regions. In this project's orthogonal product, all regions select from the same pre-event configuration. Starting at `(Recording, Ready)`, `MediumRemoved` selects both transitions before any effects run. The effects post `ClipInterrupted` and `StorageUnavailable` to the application's queue, and the product publishes `(Previewing, Missing)` before running the entry actions.
+A **broadcast event** can be offered to multiple regions. Under a parallel state, all regions select from the same pre-event configuration. Starting at `(Recording, Ready)`, `MediumRemoved` selects both transitions before any effects run. The effects post `ClipInterrupted` and `StorageUnavailable` to the application's queue, and the root publishes `(Previewing, Missing)` before running the entry actions.
 
 ```mermaid
 sequenceDiagram
     participant App as Application
-    participant Product as Camera product
+    participant Product as Camera root
     participant Capture
     participant Storage
     participant Queue as Event queue
@@ -145,7 +149,9 @@ sequenceDiagram
     Capture-->>Product: Target Previewing
     Product->>Storage: Select from (Recording, Ready)
     Storage-->>Product: Target Missing
-    Product->>Capture: Exit Recording, then run its effect
+    Product->>Storage: Exit Ready
+    Product->>Capture: Exit Recording
+    Product->>Capture: Run transition effect
     Capture->>Queue: Post ClipInterrupted
     Product->>Storage: Run transition effect
     Storage->>Queue: Post StorageUnavailable

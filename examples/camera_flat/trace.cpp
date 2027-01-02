@@ -3,10 +3,9 @@
 
 #include "trace.h"
 
-#include <algorithm>
 #include <iostream>
 
-namespace examples::camera_flat {
+namespace recorder {
 
 namespace {
 
@@ -34,15 +33,9 @@ void Trace::add(Action action) noexcept {
         return;
     }
     if (_size == _actions.size()) {
-        _overflow = true;
         return;
     }
     _actions[_size++] = action;
-}
-
-bool Trace::matches(std::initializer_list<Action> expected) const noexcept {
-    return !_overflow && _size == expected.size() &&
-           std::equal(expected.begin(), expected.end(), _actions.begin());
 }
 
 void Trace::print(std::string_view title) const {
@@ -52,4 +45,4 @@ void Trace::print(std::string_view title) const {
     }
 }
 
-} // namespace examples::camera_flat
+} // namespace recorder

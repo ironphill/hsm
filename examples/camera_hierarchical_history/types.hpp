@@ -3,37 +3,21 @@
 
 #pragma once
 
-#include "hsm/object_machine.hpp"
+#include "hsm/tree/state.hpp"
+#include "trace.h"
 
-#include <cstddef>
-
-namespace examples::camera_hierarchical_history {
-
-enum class CameraStateId : std::size_t {
-    Previewing,
-    Recording,
-    Paused,
-    ClipSession,
-    On,
-    Off,
-    Root
-};
-enum class CameraEvent {
+namespace recorder {
+using Result = hsm::tree::DispatchResult;
+enum class Event {
+    PowerOn,
+    PowerOff,
+    ResumeShallow,
+    ResumeDeep,
     StartClip,
     FrameReady,
-    FinishClip,
     Pause,
     Resume,
-    PowerOff,
-    PowerOn,
-    ResumeShallow,
-    ResumeDeep
+    FinishClip
 };
-
-using Id = CameraStateId;
-using Event = CameraEvent;
-using Reaction = hsm::objects::EventResult<Id>;
-using Status = hsm::objects::DispatchResult;
-using Node = hsm::TopologyNode<Id>;
-
-} // namespace examples::camera_hierarchical_history
+using Node = hsm::tree::State<Event>;
+} // namespace recorder

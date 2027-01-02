@@ -8,7 +8,7 @@
 #include <initializer_list>
 #include <string_view>
 
-namespace examples::camera_hierarchical_history {
+namespace recorder {
 
 enum class Action : unsigned char {
     None,
@@ -51,4 +51,4 @@ private:
     bool _overflow = false;
 };
 
-} // namespace examples::camera_hierarchical_history
+} // namespace recorder

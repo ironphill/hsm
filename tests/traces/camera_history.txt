@@ -1,0 +1,4 @@
+Normal entry: Preview
+Shallow history (H): Clip / Recording
+Deep history (H*): Clip / Paused
+Orthogonal deep history: (Recording, Ready)

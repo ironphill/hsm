@@ -3,18 +3,11 @@
 
 #pragma once
 
-#include "hsm/object_machine.hpp"
+#include "hsm/tree/state.hpp"
+#include "trace.h"
 
-#include <cstddef>
-
-namespace examples::camera_flat {
-
-enum class CameraStateId : std::size_t { Previewing, Recording };
-enum class CameraEvent { StartClip, FrameReady, FinishClip };
-
-using Id = CameraStateId;
-using Event = CameraEvent;
-using Reaction = hsm::objects::EventResult<Id>;
-using Status = hsm::objects::DispatchResult;
-
-} // namespace examples::camera_flat
+namespace recorder {
+using Result = hsm::tree::DispatchResult;
+enum class Event { StartClip, FrameReady, FinishClip };
+using Node = hsm::tree::State<Event>;
+} // namespace recorder

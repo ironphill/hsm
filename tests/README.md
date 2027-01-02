@@ -33,7 +33,7 @@ ctest --test-dir build/tests -C Debug -R '^hsm\.tree_hierarchy\.local_and_extern
 
 ## State tree
 
-The 31 tree cases use [`State<Event>`](../include/hsm/tree/state.hpp). The [shared probe](tree_probe.hpp) records callback order and the configuration seen by actions. Filter with `-R "^hsm[.]tree_"` for all seven suites.
+The 31 tree cases use [`State<Event>`](../include/hsm/state.hpp). The [shared probe](tree_probe.hpp) records callback order and the configuration seen by actions. Filter with `-R "^hsm[.]tree_"` for all seven suites.
 
 | Suite | Cases | What the checks cover |
 |---|---:|---|

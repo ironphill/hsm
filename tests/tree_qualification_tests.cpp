@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Felix Tsipis
 // SPDX-License-Identifier: MIT
 
-#include "hsm/tree/state.hpp"
+#include "hsm/state.hpp"
 #include "test_support.hpp"
 
 #include <chrono>

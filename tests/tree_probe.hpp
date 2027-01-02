@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "hsm/tree/state.hpp"
+#include "hsm/state.hpp"
 #include "test_support.hpp"
 
 namespace tree_test {

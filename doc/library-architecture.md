@@ -5,7 +5,7 @@
 
 ## State tree
 
-The [tree API](../include/hsm/tree/state.hpp) represents the entire active configuration with one root and ordinary state objects. The same class can represent a leaf, an exclusive composite or a parallel composite. [Build the five-state camera](getting-started.md#build-the-same-camera-as-a-tree) or read the [design and measurements](simplified-tree-design.md).
+The [tree API](../include/hsm/state.hpp) represents the entire active configuration with one root and ordinary state objects. The same class can represent a leaf, an exclusive composite or a parallel composite. [Build the five-state camera](getting-started.md#build-the-same-camera-as-a-tree) or read the [design and measurements](simplified-tree-design.md).
 
 | Operation | Contract |
 |---|---|

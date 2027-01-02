@@ -5,11 +5,11 @@
 
 ## 2.0.0 - Unreleased
 
-This is a breaking change. The library now uses [`hsm::tree::State<Event>`](include/hsm/tree/state.hpp) for all statecharts. The separate machine, topology, registry, product and history implementations have been removed. The published 1.0.0 tag remains the historical reference.
+This is a breaking change. The library now uses [`hsm::tree::State<Event>`](include/hsm/state.hpp) for all statecharts. The separate machine, topology, registry, product and history implementations have been removed. The published 1.0.0 tag remains the historical reference.
 
 ### Migrating a camera
 
-1. Include `<hsm/tree/state.hpp>`. Keep the CMake target `hsm::hsm`. Use a named state object for each node and keep the objects at stable addresses until shutdown.
+1. Include `<hsm/state.hpp>`. Keep the CMake target `hsm::hsm`. Use a named state object for each node and keep the objects at stable addresses until shutdown.
 2. Register children with `add_child`. Use `set_initial` for each exclusive composite. Construct a parallel node with `hsm::tree::Composition::Parallel` and add one child per region.
 3. Call `prepare()` once on the root. Child vectors and preparation require a heap during setup. After successful preparation the links stay fixed. Use `start()` for the configured defaults or supply a history mode. Arbitrary startup IDs are no longer supported.
 4. Override `Reaction handle(const Event&) const noexcept`. Return `Reaction::go(target)` with a state reference. Move actions out of selection into `on_handled` or `on_transition`. A transition reports `DispatchResult::Transitioned`. Entry callbacks see all newly active states.

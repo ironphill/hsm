@@ -6,8 +6,8 @@ cmake_minimum_required(VERSION 3.20)
 project(hsm VERSION 2.0.0 LANGUAGES CXX)
 
 add_library(hsm INTERFACE
-    include/hsm/tree/state.hpp
-    include/hsm/tree/reaction.hpp
+    include/hsm/state.hpp
+    include/hsm/reaction.hpp
     include/hsm/history_types.hpp
 )
 add_library(hsm::hsm ALIAS hsm)

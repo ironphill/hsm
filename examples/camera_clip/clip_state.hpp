@@ -4,7 +4,7 @@
 #pragma once
 
 #include "clip_model.hpp"
-#include "hsm/tree/state.hpp"
+#include "hsm/state.hpp"
 #include <iostream>
 
 namespace clip {

@@ -51,7 +51,7 @@ flowchart TD
     ClipSession --> Paused
 ```
 
-In an **exclusive** hierarchy, each active composite has exactly one active child. If the active leaf is `Paused`, the active configuration is `On → ClipSession → Paused`. The [state object](../include/hsm/tree/state.hpp) stores its immediate parent. Each exclusive composite also stores its initial child. The root publishes the active branch before running any entry actions.
+In an **exclusive** hierarchy, each active composite has exactly one active child. If the active leaf is `Paused`, the active configuration is `On → ClipSession → Paused`. The [state object](../include/hsm/state.hpp) stores its immediate parent. Each exclusive composite also stores its initial child. The root publishes the active branch before running any entry actions.
 
 ## How a statechart combines both graphs
 

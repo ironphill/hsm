@@ -8,7 +8,7 @@ add_executable(camera_hierarchical_history camera_hierarchical_history.cpp trace
 if(TARGET hsm::hsm)
     target_link_libraries(camera_hierarchical_history PRIVATE hsm::hsm)
 else()
-    find_path(HSM_INCLUDE_DIR hsm/tree/state.hpp HINTS "${CMAKE_CURRENT_SOURCE_DIR}/../../include" REQUIRED)
+    find_path(HSM_INCLUDE_DIR hsm/state.hpp HINTS "${CMAKE_CURRENT_SOURCE_DIR}/../../include" REQUIRED)
     target_include_directories(camera_hierarchical_history PRIVATE "${HSM_INCLUDE_DIR}")
     target_compile_features(camera_hierarchical_history PRIVATE cxx_std_17)
 endif()

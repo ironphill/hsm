@@ -5,12 +5,12 @@
 
 ## Build the same camera as a tree
 
-The [state class](../include/hsm/tree/state.hpp) provides the same registration and dispatch calls for flat, nested and parallel states. Its child vectors and root workspace allocate during setup. Keep the state objects at stable addresses through shutdown.
+The [state class](../include/hsm/state.hpp) provides the same registration and dispatch calls for flat, nested and parallel states. Its child vectors and root workspace allocate during setup. Keep the state objects at stable addresses through shutdown.
 
 The complete program below uses the same five states as the [README diagram](../README.md#quick-example). The camera begins in preview. Starting a clip enters the clip session and its default child, recording. A pause changes only the child. Finishing from the paused state uses the session's handler.
 
 ```cpp
-#include <hsm/tree/state.hpp>
+#include <hsm/state.hpp>
 
 enum class Event { StartClip, Pause, FinishClip };
 using Node = hsm::tree::State<Event>;
@@ -73,7 +73,7 @@ To run capture and storage simultaneously, construct `Node live{hsm::tree::Compo
 
 ## Build and run
 
-Create the `build` directory if needed and save the complete program as `build/camera.cpp`. The compiler uses `include/` to locate `hsm/tree/state.hpp`.
+Create the `build` directory if needed and save the complete program as `build/camera.cpp`. The compiler uses `include/` to locate `hsm/state.hpp`.
 
 On Linux, run these commands from the repository root.
 

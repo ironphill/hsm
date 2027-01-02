@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "hsm/tree/reaction.hpp"
+#include "hsm/reaction.hpp"
 
 #include <cstddef>
 #include <memory>

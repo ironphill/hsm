@@ -3,7 +3,7 @@
 
 # Simplified state tree
 
-The [C++17 implementation](../include/hsm/tree/state.hpp) represents every node with one state class. Start with the [flat camera](../examples/camera_flat/camera_flat.cpp). The [hierarchical camera](../examples/camera_hierarchical/camera_hierarchical.cpp) adds pause and parent handlers. The [parallel camera](../examples/camera_product/camera_product.cpp) adds storage, guards and queued events. All three use the same root operations.
+The [C++17 implementation](../include/hsm/state.hpp) represents every node with one state class. Start with the [flat camera](../examples/camera_flat/camera_flat.cpp). The [hierarchical camera](../examples/camera_hierarchical/camera_hierarchical.cpp) adds pause and parent handlers. The [parallel camera](../examples/camera_product/camera_product.cpp) adds storage, guards and queued events. All three use the same root operations.
 
 - [Tree model and camera diagram](#2-one-tree-three-shapes)
 - [C++ interface](#3-c-interface) and [ownership](#4-storage-ownership-and-validation)
@@ -58,7 +58,7 @@ When the camera is paused with storage available, the active leaves are `Paused`
 
 ## 3. C++ interface
 
-Include `<hsm/tree/state.hpp>`. The [state class](../include/hsm/tree/state.hpp) and [reaction types](../include/hsm/tree/reaction.hpp) share the `hsm::tree` namespace. `HistoryEntry` and `HistoryScope` come from [`hsm`](../include/hsm/history_types.hpp).
+Include `<hsm/state.hpp>`. The [state class](../include/hsm/state.hpp) and [reaction types](../include/hsm/reaction.hpp) share the `hsm::tree` namespace. `HistoryEntry` and `HistoryScope` come from [`hsm`](../include/hsm/history_types.hpp).
 
 | State operation | Meaning |
 |---|---|

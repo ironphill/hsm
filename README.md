@@ -7,7 +7,7 @@
 [![Code coverage](https://codecov.io/gh/ironphill/hsm/branch/master/graph/badge.svg)](https://app.codecov.io/gh/ironphill/hsm)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-HSM is a header-only C++17 library for building statecharts with one class, [`hsm::tree::State<Event>`](include/hsm/tree/state.hpp). An exclusive state selects one child. A parallel state activates all its children. A state without children is a leaf. The root handles startup, dispatch and shutdown.
+HSM is a header-only C++17 library for building statecharts with one class, [`hsm::tree::State<Event>`](include/hsm/state.hpp). An exclusive state selects one child. A parallel state activates all its children. A state without children is a leaf. The root handles startup, dispatch and shutdown.
 
 **HSM 2.0.0** | [Getting started](doc/getting-started.md) | [Design and measurements](doc/simplified-tree-design.md) | [Migrating from 1.0.0](CHANGELOG.md#migrating-a-camera)
 
@@ -137,7 +137,7 @@ target_link_libraries(my_app PRIVATE hsm::hsm)
 
 When added as a subdirectory, HSM defines only the library and its alias. To build the examples, run the tests or enable coverage, [configure HSM as the top-level project](#build-and-test).
 
-For a build without CMake, compile in C++17 mode and add `third_party/hsm/include` to the compiler's include path. With either build method, include headers relative to that directory, for example `#include <hsm/tree/state.hpp>`.
+For a build without CMake, compile in C++17 mode and add `third_party/hsm/include` to the compiler's include path. With either build method, include headers relative to that directory, for example `#include <hsm/state.hpp>`.
 
 ## Reference examples
 
@@ -148,7 +148,7 @@ cmake -S examples/camera_flat -B build/flat -DCMAKE_BUILD_TYPE=Release
 cmake --build build/flat --config Release
 ```
 
-The example finds the public HSM headers in `include/` automatically. If you copy the example elsewhere, pass `-DHSM_INCLUDE_DIR=/path/to/hsm/include` when configuring it. The directory must contain `hsm/tree/state.hpp`. No other example or test files are required.
+The example finds the public HSM headers in `include/` automatically. If you copy the example elsewhere, pass `-DHSM_INCLUDE_DIR=/path/to/hsm/include` when configuring it. The directory must contain `hsm/state.hpp`. No other example or test files are required.
 
 | Program | Demonstrates |
 |---|---|
